@@ -1,2162 +1,245 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Pro Trading Journal & SOP Manager</title>
-<meta name="theme-color" content="#090a0f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
-
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Trading Journal XAUUSD</title><meta name="theme-color" content="#090a0f">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
 <style>
-:root {
-  --bg: #090a0f;
-  --bg-subtle: #11131c;
-  --card: #151824;
-  --card-hover: #1a1e2e;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --fg: #f3f4f6;
-  --fg-subtle: #9ca3af;
-  --muted: #6b7280;
-  
-  --accent: #6366f1;
-  --accent-hover: #4f46e5;
-  --accent-glow: rgba(99, 102, 241, 0.25);
-  --accent-bg: rgba(99, 102, 241, 0.12);
-
-  --profit: #10b981;
-  --profit-bg: rgba(16, 185, 129, 0.12);
-  --loss: #f43f5e;
-  --loss-bg: rgba(244, 63, 94, 0.12);
-  --warn: #f59e0b;
-  --warn-bg: rgba(245, 158, 11, 0.12);
-  --blue: #3b82f6;
-  --blue-bg: rgba(59, 130, 246, 0.12);
-  --purple: #a855f7;
-  --purple-bg: rgba(168, 85, 247, 0.12);
-
-  --radius-lg: 20px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
-
-  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 25px rgba(99, 102, 241, 0.15);
-
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  background: var(--bg);
-  color: var(--fg);
-  min-height: 100vh;
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-font-smoothing: antialiased;
-}
-
-.mono { font-family: 'JetBrains Mono', monospace; }
-.ta-r { text-align: right; }
-
-/* Ambient glow background */
-.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.ambient .glow { position: absolute; border-radius: 50%; filter: blur(140px); }
-.ambient .g1 { width: 500px; height: 500px; top: -150px; left: -100px; background: rgba(99, 102, 241, 0.18); }
-.ambient .g2 { width: 450px; height: 450px; top: 30%; right: -120px; background: rgba(16, 185, 129, 0.12); }
-.ambient .g3 { width: 400px; height: 400px; bottom: -100px; left: 30%; background: rgba(168, 85, 247, 0.12); }
-
-.grid-pattern {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-.app { position: relative; z-index: 1; padding-bottom: calc(96px + var(--safe-bottom)); }
-
-/* Header */
-.header {
-  position: sticky; top: 0; z-index: 50;
-  background: rgba(9, 10, 15, 0.82);
-  backdrop-filter: blur(20px) saturate(1.8);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8);
-  border-bottom: 1px solid var(--border);
-  padding: calc(12px + var(--safe-top)) 20px 12px;
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-}
-.header .logo {
-  display: flex; align-items: center; gap: 12px;
-  font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: #fff;
-}
-.header .logo .dot {
-  width: 10px; height: 10px; border-radius: 50%; background: var(--profit);
-  box-shadow: 0 0 12px var(--profit);
-  animation: pulse-dot 2s ease-in-out infinite;
-}
-@keyframes pulse-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.6; } }
-
-.header-actions { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; }
-.header-actions::-webkit-scrollbar { display: none; }
-
-/* Buttons */
-.btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 16px; border-radius: var(--radius-sm);
-  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600;
-  border: none; cursor: pointer; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  text-decoration: none; white-space: nowrap; flex-shrink: 0;
-}
-.btn-primary {
-  background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff;
-  box-shadow: 0 4px 14px var(--accent-glow);
-}
-.btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-glow); }
-.btn-primary:active { transform: translateY(0); }
-
-.btn-ghost {
-  background: rgba(255, 255, 255, 0.04); color: var(--fg-subtle);
-  border: 1px solid var(--border);
-}
-.btn-ghost:hover { background: rgba(255, 255, 255, 0.08); color: var(--fg); border-color: var(--border-hover); }
-
-.btn-danger {
-  background: var(--loss-bg); color: var(--loss); border: 1px solid rgba(244, 63, 94, 0.25);
-}
-.btn-danger:hover { background: rgba(244, 63, 94, 0.2); }
-
-.btn-icon {
-  width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-  border-radius: var(--radius-sm); border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
-  color: var(--fg-subtle); cursor: pointer; transition: all 0.15s; flex-shrink: 0;
-}
-.btn-icon:hover { color: var(--fg); border-color: var(--border-hover); background: rgba(255, 255, 255, 0.08); }
-.btn-xs { width: 30px; height: 30px; font-size: 11px; }
-
-/* FAB for mobile */
-.header-actions .btn-primary {
-  position: fixed; right: 20px; bottom: calc(24px + var(--safe-bottom)); z-index: 60;
-  padding: 14px 22px; font-size: 14px; border-radius: 999px;
-  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.45);
-}
-
-.main { max-width: 1440px; margin: 0 auto; padding: 24px 20px; }
-
-/* Bento Stats */
-.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 20px; }
-.stat-card {
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md);
-  padding: 18px 20px; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative; overflow: hidden; box-shadow: var(--shadow-card);
-}
-.stat-card:hover { transform: translateY(-2px); border-color: var(--border-hover); background: var(--card-hover); }
-.stat-card::after {
-  content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--border);
-}
-.stat-card.profit::after { background: var(--profit); }
-.stat-card.loss::after { background: var(--loss); }
-.stat-card.warn::after { background: var(--warn); }
-.stat-card.blue::after { background: var(--blue); }
-.stat-card.purple::after { background: var(--purple); }
-
-.stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
-.stat-value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-family: 'JetBrains Mono', monospace; line-height: 1.2; }
-.stat-sub { font-size: 11.5px; color: var(--fg-subtle); margin-top: 6px; }
-
-.stat-card:first-child {
-  grid-column: 1 / -1;
-  background: linear-gradient(135deg, #131728 0%, #1a1b3b 50%, #292463 100%);
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  box-shadow: 0 12px 35px rgba(99, 102, 241, 0.2);
-}
-.stat-card:first-child::after { display: none; }
-.stat-card:first-child .stat-label { color: rgba(255, 255, 255, 0.7); }
-.stat-card:first-child .stat-value { font-size: 32px; color: #fff; }
-.stat-card:first-child .stat-sub { color: rgba(255, 255, 255, 0.7); }
-
-/* SOP Container */
-.sop-container { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px; }
-@media(min-width: 768px) { .sop-container { grid-template-columns: 1fr 1fr; } }
-@media(min-width: 1024px) { .sop-container { grid-template-columns: 1fr 1fr 1fr; } }
-
-.session-badge {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
-  font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', monospace;
-}
-.session-active { background: var(--profit-bg); color: var(--profit); border: 1px solid rgba(16, 185, 129, 0.3); }
-.session-inactive { background: rgba(255, 255, 255, 0.04); color: var(--muted); border: 1px solid var(--border); }
-
-.sop-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.sop-item {
-  display: flex; align-items: flex-start; gap: 12px; background: var(--bg-subtle);
-  padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
-  font-size: 13px; transition: all 0.15s;
-}
-.sop-item:hover { border-color: var(--border-hover); background: var(--card); }
-.sop-item input[type="checkbox"] {
-  accent-color: var(--accent); width: 18px; height: 18px; margin-top: 2px; cursor: pointer; flex-shrink: 0;
-}
-.sop-item .sop-text { flex: 1; line-height: 1.5; color: var(--fg); }
-.sop-item.checked { background: var(--accent-bg); border-color: rgba(99, 102, 241, 0.3); }
-.sop-item.checked .sop-text > div:first-child { text-decoration: line-through; color: var(--muted); }
-
-.sop-thumbs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.sop-thumb {
-  width: 100%; height: 160px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border);
-  cursor: pointer; background: #000; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-.sop-thumb:hover { transform: translateY(-2px); border-color: var(--border-hover); box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
-.sop-img-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; width: 100%;
-}
-.sop-thumb:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
-
-/* Sections */
-.section {
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md);
-  margin-bottom: 20px; overflow: hidden; box-shadow: var(--shadow-card);
-}
-.section-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px;
-}
-.section-title {
-  font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; color: #fff;
-}
-.section-title i {
-  color: var(--accent); font-size: 12px; width: 30px; height: 30px; border-radius: var(--radius-sm);
-  background: var(--accent-bg); display: inline-flex; align-items: center; justify-content: center;
-}
-.section-body { padding: 20px; }
-
-.chip {
-  font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
-  font-family: 'JetBrains Mono', monospace; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--fg-subtle);
-}
-.progress-chip {
-  font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
-  background: var(--accent-bg); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.3); font-family: 'JetBrains Mono', monospace;
-}
-.progress-chip.done { background: var(--profit-bg); color: var(--profit); border-color: rgba(16, 185, 129, 0.3); }
-
-.chart-wrap { position: relative; width: 100%; height: 280px; }
-
-/* Table */
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-thead th {
-  padding: 12px 16px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--muted); background: var(--bg-subtle); border-bottom: 1px solid var(--border);
-  white-space: nowrap; cursor: pointer; user-select: none; transition: color 0.15s;
-}
-thead th:hover { color: var(--fg); }
-thead th .sort-icon { margin-left: 6px; font-size: 9px; opacity: 0.4; }
-thead th.sorted { color: var(--accent); }
-thead th.sorted .sort-icon { opacity: 1; }
-tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
-tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
-tbody td { padding: 14px 16px; white-space: nowrap; vertical-align: middle; color: var(--fg); }
-.note-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: var(--fg-subtle); }
-
-.tag {
-  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
-  border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
-  font-family: 'JetBrains Mono', monospace;
-}
-.tag-buy { background: var(--profit-bg); color: var(--profit); }
-.tag-sell { background: var(--loss-bg); color: var(--loss); }
-.tag-deposit { background: var(--blue-bg); color: var(--blue); }
-.tag-withdraw { background: var(--purple-bg); color: var(--purple); }
-
-.profit-text { color: var(--profit); font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-.loss-text { color: var(--loss); font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-
-/* Filters */
-.filters {
-  display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 14px 20px;
-  border-bottom: 1px solid var(--border); background: var(--bg-subtle);
-}
-.filter-select, .filter-input {
-  background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 999px;
-  padding: 8px 32px 8px 14px; font-size: 12px; font-family: 'Plus Jakarta Sans', sans-serif;
-  outline: none; transition: all 0.15s; appearance: none; -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%239ca3af' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 12px center;
-}
-.filter-select:focus, .filter-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
-.filter-input { width: 150px; appearance: auto; -webkit-appearance: auto; padding-right: 12px; color-scheme: dark; }
-
-/* Modals */
-.modal-overlay {
-  position: fixed; inset: 0; z-index: 100; background: rgba(5, 6, 9, 0.75);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  display: flex; align-items: flex-end; justify-content: center;
-  opacity: 0; visibility: hidden; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.modal-overlay.open { opacity: 1; visibility: visible; }
-.modal {
-  background: var(--card); border: 1px solid var(--border); border-radius: 28px 28px 0 0;
-  width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto;
-  transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  -webkit-overflow-scrolling: touch; box-shadow: 0 -20px 50px rgba(0,0,0,0.6);
-}
-.modal-overlay.open .modal { transform: translateY(0); }
-.modal::before {
-  content: ''; display: block; width: 40px; height: 4px; background: rgba(255,255,255,0.2);
-  border-radius: 2px; margin: 12px auto 0;
-}
-.modal-header {
-  display: flex; align-items: center; justify-content: space-between; padding: 16px 24px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.modal-header h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
-.modal-body { padding: 22px 24px; }
-.modal-footer {
-  padding: 16px 24px calc(16px + var(--safe-bottom)); border-top: 1px solid var(--border);
-  display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: var(--card);
-}
-
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.form-group { display: flex; flex-direction: column; gap: 6px; }
-.form-group.full { grid-column: 1 / -1; }
-.form-label {
-  font-size: 11px; font-weight: 700; color: var(--fg-subtle); text-transform: uppercase;
-  letter-spacing: 0.06em; display: flex; justify-content: space-between; align-items: center;
-}
-.form-input, .form-select, .form-textarea {
-  background: var(--bg-subtle); color: var(--fg); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px;
-  font-family: 'Plus Jakarta Sans', sans-serif; outline: none; transition: all 0.15s; width: 100%;
-}
-.form-input:focus, .form-select:focus, .form-textarea:focus {
-  border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 4px var(--accent-glow);
-}
-.form-input:disabled { background: rgba(255,255,255,0.02); color: var(--muted); cursor: not-allowed; }
-.form-textarea { resize: vertical; min-height: 80px; }
-.form-select {
-  appearance: none; -webkit-appearance: none; cursor: pointer; color-scheme: dark;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239ca3af' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 14px center;
-}
-.combo-wrapper { display: flex; gap: 8px; align-items: center; }
-.combo-wrapper select { flex: 1; }
-
-/* Upload */
-.upload-area {
-  border: 2px dashed rgba(255, 255, 255, 0.12); border-radius: var(--radius-md);
-  padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg-subtle);
-}
-.upload-area:hover, .upload-area.dragover { border-color: var(--accent); background: var(--accent-bg); }
-.upload-area i { font-size: 28px; color: var(--accent); margin-bottom: 8px; }
-.upload-area p { font-size: 13px; color: var(--fg); font-weight: 500; line-height: 1.4; }
-.upload-area .ua-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
-
-.img-preview-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-.img-preview-item {
-  position: relative; width: 76px; height: 76px; border-radius: var(--radius-sm);
-  overflow: hidden; border: 1px solid var(--border); flex-shrink: 0; background: #000;
-}
-.img-preview-item img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
-.img-preview-item .img-remove {
-  position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%;
-  background: rgba(0,0,0,0.8); border: none; color: #fff; font-size: 10px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-}
-.img-preview-item .img-remove:hover { background: var(--loss); }
-
-.td-thumb { display: flex; gap: 6px; align-items: center; cursor: pointer; }
-.thumb-img {
-  width: 38px; height: 38px; border-radius: 8px; object-fit: cover; cursor: pointer;
-  border: 1px solid var(--border); transition: transform 0.15s; background: #000;
-}
-.thumb-img:hover { transform: scale(1.15); box-shadow: 0 4px 14px rgba(0,0,0,0.5); }
-.thumb-badge {
-  background: var(--accent); color: #fff; font-size: 9.5px; font-weight: 700; width: 18px; height: 18px;
-  border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-left: -10px; border: 2px solid var(--card); flex-shrink: 0;
-}
-.thumb-empty { color: var(--muted); font-size: 14px; }
-
-/* SOP Manage */
-.sop-manage-item { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
-.smi-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.smi-text { font-size: 13px; line-height: 1.45; flex: 1; color: var(--fg); }
-.smi-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
-.btn-sm-icon { width: 32px; height: 32px; font-size: 12px; position: relative; }
-.btn-sm-icon.has-img { color: var(--accent); border-color: rgba(99, 102, 241, 0.4); }
-.btn-sm-icon .img-count {
-  position: absolute; top: -6px; right: -6px; background: var(--accent); color: #fff;
-  font-size: 9px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px;
-  display: flex; align-items: center; justify-content: center; border: 2px solid var(--card);
-}
-.sop-img-panel { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 12px; }
-.mini-upload {
-  display: flex; align-items: center; gap: 8px; border: 1.5px dashed var(--border);
-  border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--fg-subtle);
-  cursor: pointer; transition: all 0.15s; background: var(--card);
-}
-.mini-upload:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
-.empty-mini { font-size: 12px; color: var(--muted); text-align: center; padding: 16px; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
-
-/* Lightbox */
-.lightbox {
-  position: fixed; inset: 0; z-index: 200; background: rgba(5, 6, 9, 0.95);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; visibility: hidden; transition: all 0.25s ease; flex-direction: column; gap: 16px;
-}
-.lightbox.open { opacity: 1; visibility: visible; }
-.lightbox img { max-width: 92vw; max-height: 78vh; object-fit: contain; border-radius: 12px; box-shadow: 0 25px 60px rgba(0,0,0,0.8); }
-.lb-close {
-  position: absolute; top: calc(16px + var(--safe-top)); right: 20px; width: 44px; height: 44px;
-  border-radius: 50%; background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: #fff; font-size: 18px;
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-}
-.lb-close:hover, .lb-nav:hover { background: rgba(255,255,255,0.18); }
-.lb-nav {
-  position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px;
-  border-radius: 50%; background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: #fff; font-size: 18px;
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-}
-.lb-prev { left: 16px; } .lb-next { right: 16px; }
-.lb-counter { color: var(--fg-subtle); font-size: 13px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
-.lb-dots { display: flex; gap: 6px; }
-.lb-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); border: none; cursor: pointer; padding: 0; }
-.lb-dot.active { background: var(--accent); transform: scale(1.3); }
-
-/* Monthly & Symbols */
-.monthly-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
-.monthly-cell {
-  background: var(--bg-subtle); border-radius: var(--radius-sm); padding: 12px; text-align: center;
-  border: 1px solid var(--border); transition: all 0.15s;
-}
-.monthly-cell:hover { background: var(--card); border-color: var(--border-hover); transform: translateY(-1px); }
-.monthly-cell .month-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
-.monthly-cell .month-val { font-size: 13.5px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-.monthly-cell .month-count { font-size: 10px; color: var(--muted); margin-top: 4px; }
-
-.symbol-row { display: grid; grid-template-columns: 85px 1fr 50px 58px 94px; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
-.symbol-row:last-child { border-bottom: none; }
-.sym-head { padding-bottom: 8px; margin-bottom: 4px; }
-.symbol-name { font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-.symbol-bar-bg { height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
-.symbol-bar { height: 100%; border-radius: 4px; transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-
-/* Toast */
-.toast-container { position: fixed; top: calc(76px + var(--safe-top)); right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 40px); }
-.toast {
-  background: #1a1e2e; border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius-sm);
-  padding: 12px 18px; font-size: 13px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.6); animation: toast-in 0.3s cubic-bezier(0.16, 1, 0.3, 1); transition: opacity 0.3s, transform 0.3s;
-}
-.toast.success i { color: var(--profit); } .toast.error i { color: var(--loss); } .toast.info i { color: var(--blue); }
-@keyframes toast-in { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: translateX(0); } }
-
-.empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
-.empty-state i { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
-.empty-state p { font-size: 13px; line-height: 1.5; }
-.two-col { display: grid; grid-template-columns: 1fr; gap: 16px; }
-
-.confirm-overlay {
-  position: fixed; inset: 0; z-index: 150; background: rgba(5, 6, 9, 0.75);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: all 0.2s; padding: 20px;
-}
-.confirm-overlay.open { opacity: 1; visibility: visible; }
-.confirm-box {
-  background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 28px;
-  max-width: 360px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.7);
-}
-.confirm-box p { font-size: 14px; margin-bottom: 20px; color: var(--fg); line-height: 1.5; }
-.confirm-box .confirm-actions { display: flex; gap: 10px; justify-content: center; }
-
-.symbol-manage-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; max-height: 200px; overflow-y: auto; padding: 4px; }
-.symbol-chip {
-  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; background: var(--accent-bg);
-  border: 1px solid rgba(99, 102, 241, 0.3); color: var(--fg); border-radius: 999px; font-size: 12px;
-  font-family: 'JetBrains Mono', monospace; font-weight: 600;
-}
-.symbol-chip button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; }
-.symbol-chip button:hover { color: var(--loss); }
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
-
-.lib-error { background: var(--loss-bg); border: 1px solid rgba(244,63,94,0.3); color: var(--loss); padding: 12px; border-radius: var(--radius-sm); margin: 12px 0; font-size: 12.5px; display: none; }
-.sync-status {
-  font-size: 11.5px; color: var(--fg-subtle); display: flex; align-items: center; gap: 8px; margin: 0 0 16px;
-  cursor: pointer; width: fit-content; padding: 7px 14px; background: var(--card); border: 1px solid var(--border);
-  border-radius: 999px; box-shadow: var(--shadow-card); transition: all 0.15s;
-}
-.sync-status:hover { color: var(--fg); border-color: var(--border-hover); background: var(--card-hover); }
-.sync-status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.sync-status .dot.green { background: var(--profit); box-shadow: 0 0 8px var(--profit); }
-.sync-status .dot.red { background: var(--loss); box-shadow: 0 0 8px var(--loss); }
-.sync-status .dot.yellow { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
-
-@media(min-width: 768px) {
-  .main { padding: 28px 32px 48px; }
-  .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .stat-card:first-child { grid-column: auto; }
-  .stat-value { font-size: 24px; }
-  .stat-card:first-child .stat-value { font-size: 28px; }
-  .two-col { grid-template-columns: 1fr 1fr; }
-  .chart-wrap { height: 320px; }
-  .modal-overlay { align-items: center; }
-  .modal { border-radius: var(--radius-lg); max-height: 88vh; }
-  .modal::before { display: none; }
-  .header { padding: 14px 32px; flex-wrap: nowrap; }
-  .header-actions { width: auto; overflow: visible; flex-wrap: wrap; justify-content: flex-end; }
-  .header-actions .btn-primary { position: static; padding: 9px 18px; font-size: 13px; border-radius: var(--radius-sm); box-shadow: 0 4px 14px var(--accent-glow); }
-  .app { padding-bottom: 32px; }
-  .filters { padding: 14px 24px; }
-  .filter-input { width: 160px; }
-}
-@media(min-width: 1024px) {
-  .stats-grid { grid-template-columns: 1.6fr repeat(5, 1fr); }
-  .btn span.btn-label { display: inline; }
-}
-@media(max-width: 480px) {
-  .btn span.btn-label { display: none; }
-  .btn { padding: 9px 12px; }
-  .header-actions .btn-primary span.btn-label { display: inline; }
-}
-</style>
-</head>
-<body>
-
-<div class="ambient">
-  <div class="glow g1"></div>
-  <div class="glow g2"></div>
-  <div class="glow g3"></div>
+:root{--bg:#090a0f;--sub:#11131c;--card:#151824;--bd:rgba(255,255,255,.08);--fg:#f3f4f6;--mu:#9ca3af;--ac:#6366f1;--pr:#10b981;--ls:#f43f5e;--wr:#f59e0b}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font:13px 'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--fg);padding-bottom:60px;overflow-x:hidden}
+.mn,.st b,.tag{font-family:'JetBrains Mono',monospace}
+header{position:sticky;top:0;z-index:50;background:rgba(9,10,15,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--bd);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;font-weight:800;flex:1 1 100%}
+@media(min-width:900px){header h1{flex:1 1 auto}}
+main{max-width:1300px;margin:0 auto;padding:16px}
+button{font:600 12px 'Plus Jakarta Sans',sans-serif}
+.b{background:rgba(255,255,255,.05);color:var(--mu);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;cursor:pointer}
+.b:hover{color:var(--fg)}.bp{background:var(--ac);color:#fff;border-color:var(--ac)}.bx{color:var(--ls)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bd);font-weight:700;gap:8px;flex-wrap:wrap}
+.cb{padding:14px 16px}
+.g{display:grid;gap:12px;margin-bottom:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.st{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.st small{display:block;color:var(--mu);font-size:11px;margin-bottom:6px;font-weight:600}
+.st b{font-size:19px}.st i{display:block;font-style:normal;color:var(--mu);font-size:11px;margin-top:5px}
+.pr{color:var(--pr)}.ls{color:var(--ls)}.wr{color:var(--wr)}.mu{color:var(--mu)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:11px;color:var(--mu);background:var(--sub);white-space:nowrap}
+td{padding:10px 14px;border-top:1px solid var(--bd);vertical-align:middle}
+.it{display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:10px 12px;background:var(--sub);border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;line-height:1.45}
+.it.on{background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.35)}.it.on .il span{text-decoration:line-through;color:var(--mu)}
+.il{display:flex;gap:10px;cursor:pointer}.il input{width:17px;height:17px;accent-color:var(--ac);margin-top:1px;flex-shrink:0}
+.ia{display:flex;gap:4px}.ia button{background:0;border:0;color:var(--mu);cursor:pointer;font-size:15px}
+.ig{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.ig div{position:relative}
+.ig img{width:100%;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);cursor:pointer;background:#000}
+.ig button{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.75);color:#fff;border:0;border-radius:50%;width:22px;height:22px;cursor:pointer}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs .b.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.pane{display:none}.pane.on{display:block}
+.tag{padding:3px 9px;border-radius:99px;font-size:10px;font-weight:700;display:inline-block}
+.buy,.pb{background:rgba(16,185,129,.14);color:var(--pr)}.sell{background:rgba(244,63,94,.14);color:var(--ls)}.dep{background:rgba(59,130,246,.14);color:#60a5fa}.wd{background:rgba(168,85,247,.14);color:#c084fc}
+input,select,textarea{background:var(--sub);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font:inherit;width:100%;color-scheme:dark;outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:600;color:var(--mu)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+.ov{position:fixed;inset:0;z-index:100;background:rgba(5,6,9,.8);display:none;align-items:center;justify-content:center;padding:12px}.ov.on{display:flex}
+.md{background:var(--card);border:1px solid var(--bd);border-radius:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px}
+.md h2{font-size:16px;margin-bottom:14px}.mf{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.pv{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pv img,.th{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);cursor:pointer}
+.warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:var(--wr);padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.5}
+.cw{height:260px;position:relative}.fl{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--bd)}.fl select,.fl input{width:auto}
+#toast{position:fixed;right:16px;top:70px;z-index:300;display:flex;flex-direction:column;gap:8px}#toast div{background:#1a1e2e;border:1px solid var(--bd);padding:10px 14px;border-radius:10px;font-weight:600}
+</style></head><body>
+<header><h1>📈 Trading Journal &amp; SOP</h1>
+<button class="b" onclick="openStrat()">Strategi</button><button class="b" onclick="setBal()">Saldo</button><button class="b" onclick="setMt5()">Jam MT5</button><button class="b" onclick="xl()">Excel</button><button class="b" onclick="expJ()">JSON</button><button class="b" onclick="$('impF').click()">Import</button><button class="b" onclick="cfgDrive()">Drive</button><button class="b" title="Push ke Drive" onclick="push(true)">⬆</button><button class="b" title="Pull dari Drive" onclick="pull(true)">⬇</button><button class="b bp" onclick="openT()">+ Trade</button></header>
+<input type="file" id="impF" accept=".json" hidden onchange="impJ(event)">
+<main>
+<div id="sync" class="mu" style="margin-bottom:12px;cursor:pointer" onclick="cfgDrive()">● Memuat status sync…</div>
+<div class="tabs"><button class="b on" id="tabD" onclick="tab('D')">Dashboard</button><button class="b" id="tabP" onclick="tab('P')">SOP &amp; Aturan <span class="tag pb" id="pAll"></span></button></div>
+<div class="pane on" id="paneD">
+<div id="stat" class="g g4"></div>
+<div id="sts" class="g g4"></div>
+<div class="card"><div class="ch">Equity Curve</div><div class="cb"><div class="cw"><canvas id="eqC"></canvas></div></div></div>
+<div class="card"><div class="ch">Log Trading <span class="mu" id="cnt"></span></div>
+<div class="fl"><select id="fT" onchange="renderTable()"><option value="">Semua tipe</option><option value="buy">Buy</option><option value="sell">Sell</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select>
+<select id="fR" onchange="renderTable()"><option value="">Semua hasil</option><option value="w">Profit</option><option value="l">Loss</option><option value="v">Ada pelanggaran</option></select>
+<input type="month" id="fM" onchange="renderTable()"><button class="b" onclick="$('fT').value=$('fR').value=$('fM').value='';renderTable()">Reset</button></div>
+<div class="tw"><table><thead><tr><th>Tanggal</th><th>Tipe</th><th>Pair</th><th>Metode</th><th>P/L</th><th>R</th><th>Aturan</th><th>Catatan</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
 </div>
-<div class="grid-pattern"></div>
-
-<div class="app">
-  <header class="header">
-    <div class="logo"><div class="dot" aria-hidden="true"></div><span>Trading Journal & SOP</span></div>
-    <div class="header-actions">
-      <button class="btn btn-ghost btn-sm" onclick="openInitialBalanceModal()" title="Atur Saldo Awal"><i class="fa-solid fa-wallet"></i> <span class="btn-label">Saldo</span></button>
-      <button class="btn btn-ghost btn-sm" onclick="openSopModal()" title="Atur SOP Checklist"><i class="fa-solid fa-list-check"></i> <span class="btn-label">SOP</span></button>
-      <button class="btn btn-ghost btn-sm" onclick="openDataModal()" title="Kelola List Simbol & Metode"><i class="fa-solid fa-database"></i> <span class="btn-label">Data</span></button>
-      <button class="btn btn-ghost btn-sm" onclick="openExportModal()" title="Export"><i class="fa-solid fa-file-export"></i> <span class="btn-label">Export</span></button>
-      <button class="btn btn-ghost btn-sm" onclick="openImportModal()" title="Import"><i class="fa-solid fa-file-import"></i> <span class="btn-label">Import</span></button>
-      <button class="btn btn-ghost btn-sm" onclick="openSyncConfigModal()" title="Konfigurasi Google Drive"><i class="fa-brands fa-google-drive"></i> <span class="btn-label">Drive</span></button>
-      <button class="btn btn-ghost btn-sm" onclick="syncToDrive(true)" title="Push ke Google Drive"><i class="fa-solid fa-cloud-arrow-up"></i></button>
-      <button class="btn btn-ghost btn-sm" onclick="pullFromDrive(true)" title="Pull dari Google Drive"><i class="fa-solid fa-cloud-arrow-down"></i></button>
-      <button class="btn btn-primary btn-sm" onclick="openModal()"><i class="fa-solid fa-plus"></i> <span class="btn-label">Tambah Trade</span></button>
-    </div>
-  </header>
-
-  <main class="main">
-    <div id="libError" class="lib-error"><i class="fa-solid fa-triangle-exclamation"></i> <span id="libErrorMsg">Gagal memuat library pendukung. Periksa koneksi internet Anda.</span></div>
-    <div id="syncStatusBar" class="sync-status" onclick="openSyncConfigModal()" title="Klik untuk mengatur Drive"><span class="dot yellow" id="syncDot"></span> <span id="syncStatusText">Memuat status sync...</span></div>
-    
-    <div class="stats-grid" id="statsGrid"></div>
-
-    <div class="sop-container">
-      <div class="section" style="margin-bottom:0;">
-        <div class="section-header">
-          <div class="section-title"><i class="fa-solid fa-scale-balanced"></i> Trading Rules <span id="ruleProgress" class="progress-chip">0/0</span></div>
-          <button class="btn btn-ghost btn-sm" onclick="openSopModal()"><i class="fa-solid fa-pen-to-square"></i> Kelola</button>
-        </div>
-        <div class="section-body" style="padding-top:12px;"><div class="sop-list" id="ruleListContainer"></div></div>
-      </div>
-      <div class="section" style="margin-bottom:0;">
-        <div class="section-header">
-          <div class="section-title"><i class="fa-solid fa-list-check"></i> SOP Entry <span id="sopProgress" class="progress-chip">0/0</span></div>
-          <button class="btn btn-ghost btn-sm" onclick="openSopModal()"><i class="fa-solid fa-pen-to-square"></i> Kelola</button>
-        </div>
-        <div class="section-body" style="padding-top:12px;"><div class="sop-list" id="sopListContainer"></div></div>
-      </div>
-      <div class="section" style="margin-bottom:0;">
-        <div class="section-header"><div class="section-title"><i class="fa-solid fa-earth-americas"></i> Status Sesi Global</div></div>
-        <div class="section-body" style="display:flex;flex-direction:column;justify-content:center;gap:12px;height:calc(100% - 48px);min-height:130px;">
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-subtle);padding:11px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);">
-              <span style="font-size:12.5px;font-weight:600;"><i class="fa-solid fa-location-dot" style="color:#f59e0b;margin-right:8px;"></i> Asia Session</span>
-              <div id="badgeAsia" class="session-badge session-inactive">Tutup</div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-subtle);padding:11px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);">
-              <span style="font-size:12.5px;font-weight:600;"><i class="fa-solid fa-location-dot" style="color:#3b82f6;margin-right:8px;"></i> London Session</span>
-              <div id="badgeLondon" class="session-badge session-inactive">Tutup</div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-subtle);padding:11px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);">
-              <span style="font-size:12.5px;font-weight:600;"><i class="fa-solid fa-location-dot" style="color:#a855f7;margin-right:8px;"></i> New York Session</span>
-              <div id="badgeNY" class="session-badge session-inactive">Tutup</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="two-col" style="margin-top:20px;">
-      <div class="section">
-        <div class="section-header"><div class="section-title"><i class="fa-solid fa-chart-line"></i> Equity Curve <span id="equityBadge" class="chip"></span></div></div>
-        <div class="section-body"><div class="chart-wrap"><canvas id="equityChart"></canvas></div></div>
-      </div>
-      <div class="section">
-        <div class="section-header"><div class="section-title"><i class="fa-solid fa-chart-pie"></i> Win / Loss Distribution <span id="distBadge" class="chip"></span></div></div>
-        <div class="section-body"><div class="chart-wrap"><canvas id="distChart"></canvas></div></div>
-      </div>
-    </div>
-
-    <div class="section"><div class="section-header"><div class="section-title"><i class="fa-solid fa-calendar-days"></i> Performa Bulanan (12 Bulan Terakhir)</div></div><div class="section-body"><div class="monthly-grid" id="monthlyGrid"></div></div></div>
-
-    <div class="section">
-      <div class="section-header"><div class="section-title"><i class="fa-solid fa-coins"></i> Breakdown per Simbol / Pair</div></div>
-      <div class="section-body" style="padding-top:6px;">
-        <div class="symbol-row sym-head">
-          <span class="form-label">Simbol</span><span></span>
-          <span class="form-label ta-r">Count</span><span class="form-label ta-r">Win%</span><span class="form-label ta-r">Net P/L</span>
-        </div>
-        <div id="symbolBreakdown"></div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-header">
-        <div class="section-title"><i class="fa-solid fa-list"></i> Log Trading</div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <span id="tradeCount" style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;"></span>
-          <button class="btn btn-danger btn-sm" onclick="confirmClearAll()" id="clearAllBtn" style="display:none;"><i class="fa-solid fa-trash"></i> Hapus Semua</button>
-        </div>
-      </div>
-      <div class="filters">
-        <select class="filter-select" id="filterType" onchange="renderTable()"><option value="all">Semua Tipe</option><option value="buy">Buy</option><option value="sell">Sell</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select>
-        <select class="filter-select" id="filterSymbol" onchange="renderTable()"><option value="all">Semua Pair</option></select>
-        <select class="filter-select" id="filterSession" onchange="renderTable()"><option value="all">Semua Sesi</option><option value="Asia">Asia</option><option value="London">London</option><option value="New York">New York</option><option value="Luar Sesi">Luar Sesi</option></select>
-        <select class="filter-select" id="filterMethod" onchange="renderTable()"><option value="all">Semua Metode</option></select>
-        <select class="filter-select" id="filterResult" onchange="renderTable()"><option value="all">Semua Hasil</option><option value="win">Profit</option><option value="loss">Loss</option><option value="breakeven">BE</option></select>
-        <select class="filter-select" id="filterImage" onchange="renderTable()"><option value="all">Semua Gambar</option><option value="with">Ada Gambar</option><option value="without">Tanpa Gambar</option></select>
-        <input type="month" class="filter-input" id="filterMonth" onchange="renderTable()">
-        <button class="btn-icon" style="width:34px;height:34px;" onclick="clearFilters()" title="Reset Filter"><i class="fa-solid fa-rotate-left" style="font-size:11px;"></i></button>
-      </div>
-      <div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
-      <div id="emptyState" class="empty-state" style="display:none;"><i class="fa-solid fa-inbox"></i><p>Belum ada data trading.<br>Klik "Tambah Trade" untuk memulai.</p></div>
-    </div>
-  </main>
+<div class="pane" id="paneP">
+<div class="card"><div class="ch">1. Konfigurasi Strategi <button class="b" onclick="openStrat()">Edit</button></div><div class="tw"><table><thead><tr><th>Parameter</th><th>Pengaturan</th></tr></thead><tbody id="stg"></tbody></table></div></div>
+<div class="g g2">
+<div class="card"><div class="ch"><span>2. SOP Entry <span class="tag pb" id="pS"></span></span><button class="b" onclick="addI('sops')">+ Tambah</button></div><div class="cb" id="lS"></div></div>
+<div class="card"><div class="ch"><span>3. Aturan Trading <span class="tag pb" id="pR"></span></span><button class="b" onclick="addI('rules')">+ Tambah</button></div><div class="cb" id="lR"></div></div></div>
+<input type="file" id="iF" accept="image/*" multiple hidden onchange="itemImgs(event)">
 </div>
-
-<!-- Sync Config Modal -->
-<div class="modal-overlay" id="syncConfigModal">
-  <div class="modal" style="max-width:520px;">
-    <div class="modal-header">
-      <h2><i class="fa-brands fa-google-drive" style="color:var(--accent);"></i> Konfigurasi Google Drive</h2>
-      <button class="btn-icon" onclick="closeSyncConfigModal()"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="modal-body">
-      <div class="form-group full" style="margin-bottom:14px;">
-        <label class="form-label">Google Apps Script Web App URL</label>
-        <input type="text" id="cfgDriveUrl" class="form-input mono" placeholder="https://script.google.com/macros/s/.../exec">
-      </div>
-      <div class="form-group full">
-        <label class="form-label">User Key Unik</label>
-        <input type="text" id="cfgDriveKey" class="form-input mono" placeholder="Misal: nama_rahasia_2026">
-        <span style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4;">Samakan key ini di semua perangkat Anda agar data tersinkronisasi otomatis.</span>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeSyncConfigModal()">Batal</button>
-      <button class="btn btn-primary" onclick="saveSyncConfig()"><i class="fa-solid fa-floppy-disk"></i> Simpan &amp; Pull</button>
-    </div>
-  </div>
-</div>
-
-<!-- Balance Modal -->
-<div class="modal-overlay" id="balanceModal">
-  <div class="modal" style="max-width: 420px;">
-    <div class="modal-header"><h2>Pengaturan Saldo Awal</h2><button class="btn-icon" onclick="closeBalanceModal()"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body">
-      <div class="form-group full">
-        <label class="form-label">Initial Balance (USD)</label>
-        <input type="number" step="any" inputmode="decimal" class="form-input mono" id="cfgInitialBalance" placeholder="Misal: 10000">
-      </div>
-      <p style="font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.4;">Saldo awal ini menjadi pondasi kalkulasi Equity dan persentase ROI Anda.</p>
-    </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeBalanceModal()">Batal</button><button class="btn btn-primary" onclick="saveInitialBalance()">Simpan Saldo</button></div>
-  </div>
-</div>
-
-<!-- Trade Modal -->
-<div class="modal-overlay" id="tradeModal">
-  <div class="modal">
-    <div class="modal-header"><h2 id="modalTitle">Tambah Trade</h2><button class="btn-icon" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-group"><label class="form-label">Tipe</label><select class="form-select" id="fType" onchange="toggleFieldsByType()"><option value="buy">Buy</option><option value="sell">Sell</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select></div>
-        <div class="form-group" id="fSymbolGroup">
-          <label class="form-label">Simbol Pair <a href="javascript:void(0)" onclick="openDataModal()" style="font-size:10.5px;color:var(--accent);text-decoration:none;">+ Edit List</a></label>
-          <div class="combo-wrapper"><select class="form-select mono" id="fSymbolSelect"></select></div>
-        </div>
-        <div class="form-group" id="fSessionGroup">
-          <label class="form-label">Sesi Trading</label>
-          <select class="form-select" id="fSession"><option value="Asia">Asia Session</option><option value="London">London Session</option><option value="New York">New York Session</option><option value="Luar Sesi">Luar Sesi</option></select>
-        </div>
-        <div class="form-group" id="fMethodGroup">
-          <label class="form-label">Metode / Strategi <a href="javascript:void(0)" onclick="openDataModal()" style="font-size:10.5px;color:var(--accent);text-decoration:none;">+ Edit List</a></label>
-          <div class="combo-wrapper"><select class="form-select" id="fMethodSelect"></select></div>
-        </div>
-        <div class="form-group"><label class="form-label">Tanggal</label><input type="date" class="form-input" id="fOpenDate"></div>
-        <div class="form-group" id="fProfitGroup"><label class="form-label" id="fProfitLabel">Profit/Loss ($)</label><input type="number" step="any" inputmode="decimal" class="form-input mono" id="fProfit" placeholder="50.00"></div>
-        <div class="form-group full"><label class="form-label">Catatan</label><textarea class="form-textarea" id="fNote" placeholder="Alasan entri, manajemen risiko, evaluasi psikologi..."></textarea></div>
-        <div class="form-group full" id="fImageGroup">
-          <label class="form-label"><i class="fa-solid fa-image" style="margin-right:6px;color:var(--accent);"></i> Screenshot Chart (maks 3)</label>
-          <div class="upload-area" id="uploadArea">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-            <p>Klik atau seret screenshot chart ke sini</p>
-            <div class="ua-hint">JPG, PNG, WebP — kompres otomatis</div>
-          </div>
-          <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
-          <div class="img-preview-grid" id="imgPreviewGrid"></div>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveTrade()">Simpan Trade</button></div>
-  </div>
-</div>
-
-<!-- Data Modal -->
-<div class="modal-overlay" id="dataModal">
-  <div class="modal">
-    <div class="modal-header"><h2>Pengaturan Simbol & Metode</h2><button class="btn-icon" onclick="closeDataModal()"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body">
-      <div style="margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border);">
-        <h3 style="font-size:14px;margin-bottom:12px;color:var(--accent);display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-tags"></i> List Simbol / Pair</h3>
-        <div class="combo-wrapper" style="margin-bottom:12px;">
-          <input type="text" id="newSymbolInput" class="form-input mono" placeholder="Misal: BTCUSD" style="text-transform:uppercase;">
-          <button class="btn btn-primary" onclick="addSymbol()"><i class="fa-solid fa-plus"></i></button>
-        </div>
-        <div id="symbolManageList" class="symbol-manage-list"></div>
-      </div>
-      <div>
-        <h3 style="font-size:14px;margin-bottom:12px;color:var(--accent);display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-book-journal-whills"></i> List Metode / Strategi</h3>
-        <div class="combo-wrapper" style="margin-bottom:12px;">
-          <input type="text" id="newMethodInput" class="form-input" placeholder="Misal: ICT Breakout">
-          <button class="btn btn-primary" onclick="addMethod()"><i class="fa-solid fa-plus"></i></button>
-        </div>
-        <div id="methodManageList" class="symbol-manage-list"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- SOP Modal -->
-<div class="modal-overlay" id="sopModal">
-  <div class="modal">
-    <div class="modal-header"><h2>Pengaturan Rules & SOP</h2><button class="btn-icon" onclick="closeSopModal()"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body">
-      <p style="font-size:12px;color:var(--fg-subtle);background:var(--accent-bg);border:1px solid rgba(99,102,241,0.3);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:18px;line-height:1.5;">
-        <i class="fa-solid fa-lightbulb" style="color:var(--accent);margin-right:6px;"></i>
-        Klik ikon <b>gambar</b> pada tiap poin untuk melampirkan referensi visual chart.
-      </p>
-      <div style="margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border);">
-        <h3 style="font-size:14px;margin-bottom:12px;color:var(--accent);display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-scale-balanced"></i> Edit Trading Rules</h3>
-        <div class="combo-wrapper" style="margin-bottom:12px;">
-          <input type="text" id="newRuleInput" class="form-input" placeholder="Misal: Tidak boleh overtrade">
-          <button class="btn btn-primary" onclick="addRule()"><i class="fa-solid fa-plus"></i></button>
-        </div>
-        <div id="ruleManageList" style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;padding-right:4px;"></div>
-      </div>
-      <div>
-        <h3 style="font-size:14px;margin-bottom:12px;color:var(--accent);display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-list-check"></i> Edit SOP Entry</h3>
-        <div class="combo-wrapper" style="margin-bottom:12px;">
-          <input type="text" id="newSopInput" class="form-input" placeholder="Misal: Cek kalender ekonomi">
-          <button class="btn btn-primary" onclick="addSop()"><i class="fa-solid fa-plus"></i></button>
-        </div>
-        <div id="sopManageList" style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;padding-right:4px;"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Lightbox Modal -->
-<div class="lightbox" id="lightbox">
-  <button class="lb-close" onclick="closeLightbox()"><i class="fa-solid fa-xmark"></i></button>
-  <button class="lb-nav lb-prev" onclick="changeLightbox(-1)" id="lbPrev"><i class="fa-solid fa-chevron-left"></i></button>
-  <img id="lbImg" src="" alt="Screenshot">
-  <button class="lb-nav lb-next" onclick="changeLightbox(1)" id="lbNext"><i class="fa-solid fa-chevron-right"></i></button>
-  <div class="lb-counter" id="lbCounter">1 / 1</div>
-  <div class="lb-dots" id="lbDots"></div>
-</div>
-
-<!-- Confirm Modal -->
-<div class="confirm-overlay" id="confirmModal">
-  <div class="confirm-box">
-    <p id="confirmMsg">Anda yakin ingin menghapus data ini?</p>
-    <div class="confirm-actions">
-      <button class="btn btn-ghost" onclick="closeConfirm()">Batal</button>
-      <button class="btn btn-danger" id="confirmBtn">Ya, Hapus</button>
-    </div>
-  </div>
-</div>
-
-<!-- Export Modal -->
-<div class="modal-overlay" id="exportModal">
-  <div class="modal" style="max-width:420px;">
-    <div class="modal-header"><h2>Export Data</h2><button class="btn-icon" onclick="document.getElementById('exportModal').classList.remove('open')"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body" style="text-align:center;">
-      <p style="font-size:13px;color:var(--fg-subtle);margin-bottom:22px;line-height:1.5;">Gunakan Excel untuk laporan jurnal tabular. Gunakan JSON untuk backup lengkap (termasuk gambar SOP & screenshot trade).</p>
-      <div style="display:flex; flex-direction:column; gap:12px;">
-        <button class="btn btn-primary" style="justify-content:center;padding:13px;background:linear-gradient(135deg,#059669,#047857);" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> Export Laporan Excel (.xlsx)</button>
-        <button class="btn btn-ghost" style="justify-content:center;padding:13px;" onclick="exportData()"><i class="fa-solid fa-download"></i> Download JSON Backup</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Import Modal -->
-<div class="modal-overlay" id="importModal">
-  <div class="modal" style="max-width:420px;">
-    <div class="modal-header"><h2>Import Data</h2><button class="btn-icon" onclick="document.getElementById('importModal').classList.remove('open')"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body" style="text-align:center;">
-      <p style="font-size:12.5px;color:var(--warn);margin-bottom:20px;background:var(--warn-bg);padding:12px;border-radius:var(--radius-sm);border:1px solid rgba(245,158,11,0.3);">Peringatan: Data saat ini akan DITIMPA oleh data dari file backup yang di-import.</p>
-      <div class="upload-area" onclick="document.getElementById('importFile').click()">
-        <i class="fa-solid fa-file-import"></i><p>Pilih File Backup (.json)</p>
-      </div>
-      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
-    </div>
-  </div>
-</div>
-
-<div class="toast-container" id="toastContainer"></div>
-
+</main>
+<!-- Trade modal -->
+<div class="ov" id="mT"><div class="md"><h2 id="mTt">Tambah Trade</h2><div class="fg">
+<label class="f">Tipe<select id="fType" onchange="tgl();warn()"><option value="buy">Buy</option><option value="sell">Sell</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select></label>
+<label class="f">Tanggal<input type="date" id="fDate" onchange="warn()"></label>
+<label class="f tr">Jam entry (WIB) <span id="fMt" class="mu"></span><input type="time" id="fTime" onchange="warn()"></label>
+<label class="f tr">Pair <select id="fSym" onchange="warn()"></select></label>
+<label class="f tr">Metode<select id="fMeth"></select></label>
+<label class="f tr">Risiko (%)<input type="number" step="any" inputmode="decimal" id="fRisk" oninput="warn()"></label>
+<label class="f"><span id="fPLl">Profit/Loss ($)</span><input type="number" step="any" inputmode="decimal" id="fPL" placeholder="50.00"></label>
+<label class="f tr">Psikologi<select id="fEmo"><option>Tenang</option><option>FOMO</option><option>Revenge</option><option>Ragu</option><option>Takut</option><option>Serakah</option></select></label>
+<label class="f tr">Sesuai SOP?<select id="fSop" onchange="warn()"><option value="1">Ya, semua terpenuhi</option><option value="0">Tidak lengkap</option></select></label>
+<div class="full warn tr" id="fWarn" style="display:none"></div>
+<label class="f full">Catatan<textarea id="fNote" rows="3" placeholder="Alasan entry, evaluasi…"></textarea></label>
+<div class="full tr"><button class="b" onclick="$('fF').click()">+ Screenshot chart (maks 3)</button><input type="file" id="fF" accept="image/*" multiple hidden onchange="addImg(event)"><div class="pv" id="pvT"></div></div>
+</div><div class="mf"><button class="b" onclick="closeM('mT')">Batal</button><button class="b bp" onclick="saveT()">Simpan</button></div></div></div>
+<!-- Strategy modal -->
+<div class="ov" id="mS"><div class="md"><h2>Konfigurasi Strategi</h2><div class="fg" id="sForm"></div><div class="mf"><button class="b" onclick="closeM('mS')">Batal</button><button class="b bp" onclick="saveStrat()">Simpan</button></div></div></div>
+<div class="ov" id="lb" onclick="this.classList.remove('on')"><img id="lbImg" style="max-width:94vw;max-height:86vh;border-radius:10px" onclick="event.stopPropagation();lbI=(lbI+1)%lbA.length;this.src=lbA[lbI]"></div>
+<div id="toast"></div>
 <script>
-// ==========================================
-// KONFIGURASI GOOGLE DRIVE
-// ==========================================
-const HARDCODED_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbz-v0avocjtH8_5qTj7rnCXiAZTnRao1IusGixU9bx3sAB-uJMZdfyLfMTN8nGxN8-X/exec';
-const HARDCODED_USER_KEY  = 'JurnalTerang1';
-
-function defaultRules(){
-  return [
-    {id:'r1', text:'Trading berdasarkan plan.', checked:false, images:[]},
-    {id:'r2', text:'Risk 1-2% per trade.', checked:false, images:[]},
-    {id:'r3', text:'Jangan trading di TF M1 pada XAUUSD yang terlalu volatile.', checked:false, images:[]},
-    {id:'r4', text:'Tidak boleh overtrade.', checked:false, images:[]},
-    {id:'r5', text:'Maksimal drawdown harian 5%.', checked:false, images:[]},
-    {id:'r6', text:'Hindari trading saat tidak ada news atau market konsolidasi.', checked:false, images:[]}
-  ];
-}
-function defaultSops(){
-  return [
-    {id:'s1', text:'Tandai area / zone HTF: SnR, SnD, dan structure market.', checked:false, images:[]},
-    {id:'s2', text:'Cek kalender ekonomi untuk melihat market sentiment.', checked:false, images:[]},
-    {id:'s3', text:'Tunggu price action di area / zone buy atau sell.', checked:false, images:[]},
-    {id:'s4', text:'Entry dengan konfirmasi: Liquidity sweep, MSS, BOS, dan FVG.', checked:false, images:[]}
-  ];
-}
-
-var appData = {
-  initialBalance: 10000,
-  symbols: ['EURUSD', 'GBPUSD', 'XAUUSD', 'US30'],
-  methods: ['ICT Breakout', 'ICT Reversal', 'CrT'],
-  rules: defaultRules(),
-  sops: defaultSops(),
-  trades: [],
-  config: { DRIVE_SYNC_URL: '', USER_KEY: '' },
-  updatedAt: 0
-};
-
-var editingId = null;
-var currentImages = [];
-var sortCol = 'date';
-var sortAsc = false;
-var equityChartInstance = null;
-var distChartInstance = null;
-var lbImages = [];
-var lbIndex = 0;
-var syncInProgress = false;
-var driveReady = false;
-var pendingPush = false;
-var confirmCb = null;
-
-// ==========================================
-// HELPERS
-// ==========================================
-function escapeHtml(s){
-  if (s === null || s === undefined) s = '';
-  return String(s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; });
-}
-function pad2(n){ return n < 10 ? '0' + n : '' + n; }
-function round2(n){ return Math.round(n*100)/100; }
-function getTradesOnly(){ return appData.trades.filter(function(t){ return t.type==='buy'||t.type==='sell'; }); }
-function signedProfit(t){ return t.type==='withdraw' ? -Math.abs(t.profit||0) : (t.profit||0); }
-function fmtNum(n){ return round2(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-function fmtMoney(n){
-  var v = round2(n);
-  return (v<0?'-':'+') + '$' + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-}
-function fmtMoney0(n){
-  var v = round2(n);
-  return (v<0?'-':'+') + '$' + Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0});
-}
-function fmtCompact(v){
-  var s = v<0?'-':'';
-  var a = Math.abs(v);
-  if(a>=1e6) return s+'$'+(a/1e6).toFixed(1)+'M';
-  if(a>=1e3) return s+'$'+(a/1e3).toFixed(1)+'k';
-  return s+'$'+Math.round(a);
-}
-function fmtDate(d){ var dt=new Date(d); if(isNaN(dt.getTime())) return d||'-'; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'2-digit'}); }
-function fmtDateShort(d){ var dt=new Date(d); if(isNaN(dt.getTime())) return d; return dt.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}); }
-function todayStr(){
-  var n=new Date(); var off=n.getTimezoneOffset()*60000;
-  return (new Date(n-off)).toISOString().split('T')[0];
-}
-function showToast(msg, type){
-  type = type || 'info';
-  var c=document.getElementById('toastContainer');
-  if(!c) return;
-  var el=document.createElement('div');
-  el.className='toast '+type;
-  var icon = type==='success'?'fa-circle-check':(type==='error'?'fa-circle-exclamation':'fa-circle-info');
-  el.innerHTML='<i class="fa-solid '+icon+'"></i><span>'+escapeHtml(msg)+'</span>';
-  c.appendChild(el);
-  setTimeout(function(){ el.style.opacity='0'; el.style.transform='translateX(50px)'; setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },300); }, 3200);
-}
-function hexToRgba(hex, a){
-  var r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
-  return 'rgba('+r+','+g+','+b+','+a+')';
-}
-function compressImage(file, maxDim, quality){
-  maxDim = maxDim || 1280;
-  quality = quality || 0.75;
-  return new Promise(function(resolve,reject){
-    var reader=new FileReader();
-    reader.onload=function(e){
-      var img=new Image();
-      img.onload=function(){
-        var w=img.width, h=img.height;
-        var scale=Math.min(1, maxDim/Math.max(w,h));
-        w=Math.round(w*scale); h=Math.round(h*scale);
-        var canvas=document.createElement('canvas');
-        canvas.width=w; canvas.height=h;
-        var ctx=canvas.getContext('2d');
-        ctx.fillStyle='#151824'; ctx.fillRect(0,0,w,h);
-        ctx.drawImage(img,0,0,w,h);
-        resolve(canvas.toDataURL('image/jpeg',quality));
-      };
-      img.onerror=reject;
-      img.src=e.target.result;
-    };
-    reader.onerror=reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-function normalizeData(){
-  appData.config = appData.config || { DRIVE_SYNC_URL:'', USER_KEY:'' };
-  appData.updatedAt = appData.updatedAt || 0;
-  appData.methods = appData.methods || ['ICT Breakout','ICT Reversal','CrT'];
-  appData.symbols = appData.symbols || ['EURUSD','GBPUSD','XAUUSD','US30'];
-  if(!appData.initialBalance) appData.initialBalance = 10000;
-  function fix(arr){
-    return arr.map(function(x){
-      var c = Object.assign({}, x);
-      c.id = String(c.id);
-      if(!Array.isArray(c.images)) c.images = [];
-      return c;
-    });
-  }
-  appData.rules  = fix(appData.rules  || defaultRules());
-  appData.sops   = fix(appData.sops   || defaultSops());
-  appData.trades = fix(appData.trades || []);
-}
-
-// ==========================================
-// STORAGE & DRIVE SYNC
-// ==========================================
-function getDriveCfg(){
-  var c = appData.config || {};
-  return {
-    url: HARDCODED_DRIVE_URL || c.DRIVE_SYNC_URL || '',
-    key: HARDCODED_USER_KEY  || c.USER_KEY || ''
-  };
-}
-
-async function loadLocalData(){
-  try {
-    var localSaved = null;
-    if (typeof localforage !== 'undefined') {
-      localSaved = await localforage.getItem('pro_tj_data_v4');
-    }
-    if (!localSaved) {
-      var fb = localStorage.getItem('pro_tj_data_v4');
-      if (fb) { try { localSaved = JSON.parse(fb); } catch(e){} }
-    }
-    if (localSaved) appData = Object.assign({}, appData, localSaved);
-  } catch (e) {
-    console.error('Load data error:', e);
-  }
-  normalizeData();
-}
-
-async function saveLocal(){
-  try {
-    if (typeof localforage !== 'undefined') await localforage.setItem('pro_tj_data_v4', appData);
-    try { localStorage.setItem('pro_tj_data_v4', JSON.stringify(appData)); } catch(e){}
-  } catch (e) {
-    console.error('Save local error:', e);
-    showToast('Gagal menyimpan data lokal', 'error');
-  }
-}
-
-async function saveData(){
-  appData.updatedAt = Date.now();
-  await saveLocal();
-  if (driveReady) syncToDrive(false);
-}
-
-async function syncToDrive(isManual){
-  var c = getDriveCfg();
-  if (!c.url || !c.key) { if (isManual) openSyncConfigModal(); return; }
-  if (syncInProgress) { pendingPush = true; return; }
-  syncInProgress = true;
-  updateSyncStatus('yellow', 'Drive: mengunggah...');
-  if (isManual) showToast('Mengunggah data ke Google Drive...', 'info');
-  try {
-    var copy = Object.assign({}, appData);
-    delete copy.config;
-    var res = await fetch(c.url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ userKey: c.key, content: copy })
-    });
-    var result = await res.json();
-    if (!result.success) throw new Error(result.error || 'Server menolak data');
-    driveReady = true;
-    updateSyncStatus('green', 'Drive: tersimpan ' + new Date().toLocaleTimeString());
-    if (isManual) showToast('Data tersimpan ke Google Drive!', 'success');
-  } catch (err) {
-    console.error('Sync error:', err);
-    updateSyncStatus('red', 'Drive: gagal upload');
-    if (isManual) showToast('Gagal upload ke Drive', 'error');
-  }
-  syncInProgress = false;
-  if (pendingPush) { pendingPush = false; syncToDrive(false); }
-}
-
-async function pullFromDrive(isManual){
-  var c = getDriveCfg();
-  if (!c.url || !c.key) { if (isManual) openSyncConfigModal(); return; }
-  if (syncInProgress) return;
-  syncInProgress = true;
-  updateSyncStatus('yellow', 'Drive: menarik data...');
-  if (isManual) showToast('Menarik data dari Google Drive...', 'info');
-  var timer = null, pushAfter = false;
-  try {
-    var controller = new AbortController();
-    timer = setTimeout(function(){ controller.abort(); }, 30000);
-    var res = await fetch(c.url + '?userKey=' + encodeURIComponent(c.key), {
-      method: 'GET', redirect: 'follow', signal: controller.signal
-    });
-    clearTimeout(timer);
-    var result = await res.json();
-    if (!result.success) throw new Error(result.error || 'Gagal membaca Drive');
-
-    if (result.data) {
-      var remoteTs = result.data.updatedAt || 0;
-      var localTs = appData.updatedAt || 0;
-      if (!isManual && localTs > remoteTs) {
-        pushAfter = true;
-      } else {
-        var cfg = appData.config;
-        appData = Object.assign({}, appData, result.data);
-        appData.config = cfg;
-        normalizeData();
-        await saveLocal();
-        renderAll();
-        if (isManual) showToast('Data dari Drive berhasil dimuat!', 'success');
-      }
-    } else {
-      pushAfter = true;
-      if (isManual) showToast('Belum ada file di Drive, mengunggah data lokal...', 'info');
-    }
-    driveReady = true;
-    updateSyncStatus('green', 'Drive: terhubung (' + c.key + ')');
-  } catch (err) {
-    if (timer) clearTimeout(timer);
-    console.error('Pull error:', err);
-    updateSyncStatus('red', 'Drive: offline / gagal');
-    if (isManual) showToast('Gagal terhubung ke Google Drive', 'error');
-  }
-  syncInProgress = false;
-  if (pushAfter) syncToDrive(false);
-}
-
-function updateSyncStatus(color, text){
-  var dot = document.getElementById('syncDot');
-  var label = document.getElementById('syncStatusText');
-  if (dot) dot.className = 'dot ' + color;
-  if (label) label.textContent = text;
-}
-
-// ==========================================
-// SESSION CHECKER
-// ==========================================
-function updateGlobalSessions() {
-  var h = new Date().getUTCHours();
-  var isAsia = h >= 0 && h < 9;
-  var isLondon = h >= 7 && h < 16;
-  var isNY = h >= 13 && h < 22;
-  function setBadge(id, active) {
-    var el = document.getElementById(id);
-    if (el) {
-      el.className = active ? 'session-badge session-active' : 'session-badge session-inactive';
-      el.innerHTML = active ? '<i class="fa-solid fa-circle-dot"></i> Buka' : 'Tutup';
-    }
-  }
-  setBadge('badgeAsia', isAsia);
-  setBadge('badgeLondon', isLondon);
-  setBadge('badgeNY', isNY);
-}
-
-// ==========================================
-// STATS RENDERING
-// ==========================================
-function renderStats(){
-  var trades = getTradesOnly();
-  var dep = appData.trades.filter(function(t){return t.type==='deposit';}).reduce(function(s,t){return s+Math.abs(t.profit||0);},0);
-  var wd  = appData.trades.filter(function(t){return t.type==='withdraw';}).reduce(function(s,t){return s+Math.abs(t.profit||0);},0);
-  var netPl = trades.reduce(function(s,t){return s+(t.profit||0);},0);
-  var equity = (appData.initialBalance||0) + dep - wd + netPl;
-  var init = appData.initialBalance||0;
-  var wins = trades.filter(function(t){return (t.profit||0)>0;});
-  var losses = trades.filter(function(t){return (t.profit||0)<0;});
-  var be = trades.length - wins.length - losses.length;
-  var decided = wins.length + losses.length;
-  var wr = decided ? wins.length/decided*100 : 0;
-  var grossP = wins.reduce(function(s,t){return s+t.profit;},0);
-  var grossL = Math.abs(losses.reduce(function(s,t){return s+t.profit;},0));
-  var pf = grossL>0 ? grossP/grossL : (grossP>0 ? Infinity : 0);
-  var roi = init>0 ? netPl/init*100 : 0;
-  var depCount = appData.trades.filter(function(t){return t.type==='deposit';}).length;
-  var wdCount = appData.trades.filter(function(t){return t.type==='withdraw';}).length;
-
-  var pfText = '—';
-  if (trades.length) pfText = (pf===Infinity) ? '∞' : pf.toFixed(2);
-
-  var cards = [
-    {label:'Equity Saat Ini', value:'$'+fmtNum(equity), sub:'Initial: $'+fmtNum(init), cls:'blue', vc: equity>=init?'profit-text':'loss-text'},
-    {label:'Total P/L', value:fmtMoney(netPl), sub:wins.length+'W • '+losses.length+'L • '+be+'BE', cls: netPl>=0?'profit':'loss', vc: netPl>=0?'profit-text':'loss-text'},
-    {label:'ROI', value:(roi>=0?'+':'')+roi.toFixed(2)+'%', sub:'vs saldo awal', cls:'purple', vc: roi>=0?'profit-text':'loss-text'},
-    {label:'Win Rate', value:(decided?wr.toFixed(1):'0.0')+'%', sub:decided+' trade diputuskan', cls:'warn', vc:''},
-    {label:'Profit Factor', value:pfText, sub:'gross profit ÷ gross loss', cls:(trades.length&&pf>=1)?'profit':'loss', vc:(trades.length&&pf>=1)?'profit-text':'loss-text'},
-    {label:'Total Trades', value:String(trades.length), sub:depCount+' dep • '+wdCount+' wd', cls:'blue', vc:''}
-  ];
-  var html = '';
-  for(var i=0;i<cards.length;i++){
-    var c=cards[i];
-    html += '<div class="stat-card '+c.cls+'">'+
-      '<div class="stat-label">'+c.label+'</div>'+
-      '<div class="stat-value '+c.vc+'">'+c.value+'</div>'+
-      '<div class="stat-sub">'+c.sub+'</div></div>';
-  }
-  document.getElementById('statsGrid').innerHTML = html;
-}
-
-// ==========================================
-// CHARTS
-// ==========================================
-var crosshairPlugin = {
-  id:'crosshair',
-  afterDatasetsDraw:function(chart){
-    try{
-      if(!chart.tooltip || typeof chart.tooltip.getActiveElements !== 'function') return;
-      var active = chart.tooltip.getActiveElements();
-      if(!active || !active.length) return;
-      var x = active[0].element.x;
-      var area = chart.chartArea;
-      if(!area) return;
-      var ctx = chart.ctx;
-      ctx.save();
-      ctx.setLineDash([4,4]);
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-      ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
-      ctx.restore();
-    }catch(e){}
-  }
-};
-
-var centerTextPlugin = {
-  id:'centerText',
-  afterDraw:function(chart){
-    try{
-      var cfg = chart.config.options.plugins.centerText;
-      if(!cfg || !cfg.display) return;
-      var meta = chart.getDatasetMeta(0);
-      if(!meta.data.length) return;
-      var x = meta.data[0].x, y = meta.data[0].y;
-      var ctx = chart.ctx;
-      ctx.save();
-      ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillStyle='#ffffff';
-      ctx.font="700 24px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText(cfg.value, x, y-8);
-      ctx.fillStyle='#9ca3af';
-      ctx.font="600 10px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText(cfg.label, x, y+14);
-      ctx.restore();
-    }catch(e){}
-  }
-};
-
-function setupChartDefaults(){
-  if(typeof Chart==='undefined') return;
-  Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
-  Chart.defaults.font.size = 11;
-  Chart.defaults.color = '#9ca3af';
-}
-
-function renderCharts(){
-  if (typeof Chart === 'undefined') return;
-  setupChartDefaults();
-  try { renderEquityChart(); } catch(e){ console.error(e); }
-  try { renderDistChart(); } catch(e){ console.error(e); }
-}
-
-function renderEquityChart(){
-  var el = document.getElementById('equityChart');
-  if(!el) return;
-  var events = appData.trades.slice().sort(function(a,b){ return new Date(a.date||0) - new Date(b.date||0); });
-  var eq = appData.initialBalance||0;
-  var labels = ['Start'];
-  var data = [round2(eq)];
-  for(var i=0;i<events.length;i++){
-    eq += signedProfit(events[i]);
-    labels.push(fmtDateShort(events[i].date));
-    data.push(round2(eq));
-  }
-
-  var badge = document.getElementById('equityBadge');
-  if(badge){
-    var last = data[data.length-1];
-    badge.textContent = '$'+fmtNum(last);
-    badge.className = 'chip ' + (last>=(appData.initialBalance||0)?'profit':'loss');
-  }
-
-  if(equityChartInstance) { equityChartInstance.destroy(); equityChartInstance = null; }
-  var lineColor = data[data.length-1] >= (appData.initialBalance||0) ? '#10b981' : '#f43f5e';
-
-  var cfg = {
-    type:'line',
-    data:{ labels:labels, datasets:[{
-      label:'Equity', data:data,
-      borderColor: lineColor, borderWidth: 2.5, tension: 0.35, fill: true,
-      backgroundColor: function(context){
-        var chart = context.chart;
-        var area = chart.chartArea;
-        if(!area) return 'rgba(0,0,0,0)';
-        var ctx2 = chart.ctx;
-        var grad = ctx2.createLinearGradient(0, area.top, 0, area.bottom);
-        grad.addColorStop(0, hexToRgba(lineColor, 0.3));
-        grad.addColorStop(1, hexToRgba(lineColor, 0.0));
-        return grad;
-      },
-      pointRadius: 4,
-      pointBackgroundColor:'#151824', pointBorderColor: lineColor, pointBorderWidth: 2.5,
-      pointHoverRadius:7, pointHoverBackgroundColor: lineColor, pointHoverBorderColor:'#ffffff', pointHoverBorderWidth:2,
-      pointHitRadius:14, spanGaps:true
-    }]},
-    options:{
-      responsive:true, maintainAspectRatio:false,
-      interaction:{ mode:'index', intersect:false },
-      layout:{ padding:{ top:10, right:8 } },
-      animation:{ duration:800, easing:'easeOutQuart' },
-      plugins:{
-        legend:{ display:false },
-        tooltip:{
-          backgroundColor:'#1a1e2e', titleColor:'#9ca3af', bodyColor:'#f3f4f6',
-          borderColor:'rgba(255,255,255,0.12)', borderWidth:1, padding:14, cornerRadius:12, displayColors:false, caretSize:6,
-          titleFont:{ size:11.5, weight:'700' },
-          bodyFont:{ family:"'JetBrains Mono', monospace", size:12.5, weight:'700' },
-          callbacks:{
-            title:function(items){ return items[0].label==='Start' ? 'Saldo Awal' : 'Tanggal: ' + items[0].label; },
-            label:function(c){
-              var val = c.parsed.y;
-              var lines = ['Equity: $' + fmtNum(val)];
-              if(c.dataIndex>0){
-                var diff = round2(val - data[c.dataIndex-1]);
-                lines.push('Perubahan: ' + (diff>=0?'+$':'-$') + Math.abs(diff).toLocaleString('en-US',{minimumFractionDigits:2}));
-              }
-              return lines;
-            }
-          }
-        }
-      },
-      scales:{
-        x:{ grid:{ display:false }, border:{ color:'rgba(255,255,255,0.08)' },
-            ticks:{ maxTicksLimit:8, maxRotation:0, font:{size:10.5}, color:'#9ca3af' } },
-        y:{ grid:{ color:'rgba(255,255,255,0.05)', borderDash:[4,4], drawTicks:false },
-            border:{ display:false },
-            ticks:{ font:{size:10.5}, color:'#9ca3af', padding:8, callback:function(v){ return fmtCompact(v); } } }
-      }
-    },
-    plugins:[crosshairPlugin]
-  };
-  equityChartInstance = new Chart(el, cfg);
-}
-
-function renderDistChart(){
-  var el = document.getElementById('distChart');
-  if(!el) return;
-  var trades = getTradesOnly();
-  var w = trades.filter(function(t){return (t.profit||0)>0;}).length;
-  var l = trades.filter(function(t){return (t.profit||0)<0;}).length;
-  var b = trades.length - w - l;
-  var total = trades.length;
-
-  var badge = document.getElementById('distBadge');
-  if(badge){
-    badge.textContent = total ? (w+'W / '+l+'L / '+b+'BE') : '—';
-    badge.className = 'chip ' + (total ? (w>=l?'profit':'loss') : '');
-  }
-
-  if(distChartInstance) { distChartInstance.destroy(); distChartInstance = null; }
-  var isEmpty = total===0;
-
-  var cfg = {
-    type:'doughnut',
-    data:{
-      labels: isEmpty ? ['—'] : ['Profit ('+w+')','Loss ('+l+')','Breakeven ('+b+')'],
-      datasets:[{
-        data: isEmpty ? [1] : [w,l,b],
-        backgroundColor: isEmpty ? ['rgba(255,255,255,0.06)'] : ['#10b981','#f43f5e','#6b7280'],
-        borderColor:'#151824', borderWidth: isEmpty?0:4,
-        hoverOffset: isEmpty?0:6, spacing: isEmpty?0:3
-      }]
-    },
-    options:{
-      responsive:true, maintainAspectRatio:false, cutout:'74%',
-      layout:{ padding:10 },
-      animation:{ duration:900 },
-      plugins:{
-        legend:{
-          display: !isEmpty, position:'bottom',
-          labels:{ usePointStyle:true, pointStyle:'circle', boxWidth:8, boxHeight:8, padding:20, color:'#9ca3af', font:{size:11.5,weight:'600'} }
-        },
-        tooltip:{
-          enabled: !isEmpty,
-          backgroundColor:'#1a1e2e', titleColor:'#9ca3af', bodyColor:'#f3f4f6',
-          borderColor:'rgba(255,255,255,0.12)', borderWidth:1, padding:14, cornerRadius:12, displayColors:false,
-          bodyFont:{ family:"'JetBrains Mono', monospace", size:12.5 },
-          callbacks:{
-            label:function(c){
-              var tot = 0;
-              for(var i=0;i<c.dataset.data.length;i++) tot += c.dataset.data[i];
-              if(!tot) tot=1;
-              var count = c.parsed;
-              var pct = Math.round(count/tot*100);
-              return ' ' + c.label + ': ' + count + ' trade (' + pct + '%)';
-            }
-          }
-        },
-        centerText:{ display:true, value:String(total), label:'TOTAL TRADES' }
-      }
-    },
-    plugins:[centerTextPlugin]
-  };
-  distChartInstance = new Chart(el, cfg);
-}
-
-// ==========================================
-// MONTHLY & SYMBOLS
-// ==========================================
-function renderMonthly(){
-  var grid = document.getElementById('monthlyGrid');
-  var trades = getTradesOnly();
-  var now = new Date();
-  var html = '';
-  for(var i=11;i>=0;i--){
-    var m = new Date(now.getFullYear(), now.getMonth()-i, 1);
-    var key = m.getFullYear()+'-'+pad2(m.getMonth()+1);
-    var mt = trades.filter(function(t){ return (t.date||'').indexOf(key)===0; });
-    var pl = mt.reduce(function(s,t){ return s+(t.profit||0); },0);
-    var label = m.toLocaleDateString('id-ID',{month:'short'}) + ' ’' + String(m.getFullYear()).slice(2);
-    var col = pl>0?'var(--profit)':(pl<0?'var(--loss)':'var(--muted)');
-    html += '<div class="monthly-cell">'+
-      '<div class="month-label">'+label+'</div>'+
-      '<div class="month-val" style="color:'+col+';">'+fmtMoney0(pl)+'</div>'+
-      '<div class="month-count">'+mt.length+' trade</div></div>';
-  }
-  grid.innerHTML = html;
-}
-
-function renderSymbols(){
-  var c = document.getElementById('symbolBreakdown');
-  var trades = getTradesOnly();
-  var map = {};
-  for(var i=0;i<trades.length;i++){
-    var t=trades[i];
-    var s = t.symbol || 'Lainnya';
-    if(!map[s]) map[s] = {count:0,wins:0,losses:0,pl:0};
-    map[s].count++; map[s].pl += t.profit||0;
-    if((t.profit||0)>0) map[s].wins++; else if((t.profit||0)<0) map[s].losses++;
-  }
-  var entries = Object.keys(map).map(function(k){ return [k, map[k]]; });
-  entries.sort(function(a,b){ return b[1].pl - a[1].pl; });
-  var html = '';
-  if(!entries.length){
-    html = '<div class="empty-mini">Belum ada data simbol.</div>';
-  } else {
-    for(var j=0;j<entries.length;j++){
-      var s2=entries[j][0], d=entries[j][1];
-      var decided = d.wins+d.losses;
-      var wr = decided ? Math.round(d.wins/decided*100) : 0;
-      html += '<div class="symbol-row">'+
-        '<span class="symbol-name mono">'+escapeHtml(s2)+'</span>'+
-        '<div class="symbol-bar-bg"><div class="symbol-bar" style="width:'+wr+'%;background:'+(d.pl>=0?'var(--profit)':'var(--loss)')+';"></div></div>'+
-        '<span class="mono ta-r">'+d.count+'</span>'+
-        '<span class="mono ta-r" style="color:'+(wr>=50?'var(--profit)':'var(--warn)')+';">'+wr+'%</span>'+
-        '<span class="mono ta-r '+(d.pl>=0?'profit-text':'loss-text')+'">'+fmtMoney(d.pl)+'</span></div>';
-    }
-  }
-  c.innerHTML = html;
-}
-
-// ==========================================
-// SOP & RULES
-// ==========================================
-function getItem(kind, id){
-  var arr = kind==='rule' ? appData.rules : appData.sops;
-  for(var i=0;i<arr.length;i++) if(arr[i].id===id) return arr[i];
-  return null;
-}
-function renderRuleList(){ renderChecklist('ruleListContainer', appData.rules, 'rule', 'ruleProgress'); }
-function renderSopList(){ renderChecklist('sopListContainer', appData.sops, 'sop', 'sopProgress'); }
-
-function renderChecklist(containerId, arr, kind, progressId){
-  var c = document.getElementById(containerId);
-  if(!c) return;
-  if(!arr.length){
-    c.innerHTML = '<div class="empty-mini">Belum ada poin. Klik "Kelola" untuk menambah.</div>';
-  } else {
-    var html = '';
-    for(var i=0;i<arr.length;i++){
-      var item = arr[i];
-      var imgs = item.images || [];
-      var thumbs = '';
-      if(imgs.length){
-        var t = '';
-        for(var k=0;k<imgs.length;k++){
-          t += '<img src="'+imgs[k]+'" class="sop-thumb" alt="referensi" title="Klik untuk memperbesar" onclick="event.stopPropagation();openItemImages(\''+kind+'\',\''+item.id+'\','+k+')">';
-        }
-        thumbs = '<div class="sop-img-grid">'+t+'</div>';
-      }
-      html += '<div class="sop-item'+(item.checked?' checked':'')+'">'+
-        '<input type="checkbox" '+(item.checked?'checked':'')+' onchange="toggleChecklist(\''+kind+'\',\''+item.id+'\')">'+
-        '<div class="sop-text" style="width:100%;"><div>'+escapeHtml(item.text)+'</div>'+thumbs+'</div></div>';
-    }
-    c.innerHTML = html;
-  }
-  var prog = document.getElementById(progressId);
-  if(prog){
-    var done = arr.filter(function(x){return x.checked;}).length;
-    prog.textContent = done+'/'+arr.length;
-    prog.className = 'progress-chip' + (done===arr.length && arr.length ? ' done' : '');
-  }
-}
-
-function toggleChecklist(kind, id){
-  var it = getItem(kind, id);
-  if(it){
-    it.checked = !it.checked;
-    saveData();
-    renderRuleList();
-    renderSopList();
-  }
-}
-function openItemImages(kind, id, idx){
-  var it = getItem(kind, id);
-  if(it && (it.images||[]).length) openLightbox(it.images, idx||0);
-}
-
-function renderManageLists(){
-  renderManageList('ruleManageList', appData.rules, 'rule');
-  renderManageList('sopManageList', appData.sops, 'sop');
-}
-
-function renderManageList(containerId, arr, kind){
-  var c = document.getElementById(containerId);
-  if(!c) return;
-  if(!arr.length){ c.innerHTML = '<div class="empty-mini">Belum ada poin.</div>'; return; }
-  var html = '';
-  for(var i=0;i<arr.length;i++){
-    var item = arr[i];
-    var imgs = item.images || [];
-    var pv = '';
-    for(var k=0;k<imgs.length;k++){
-      pv += '<div class="img-preview-item">'+
-        '<img src="'+imgs[k]+'" onclick="openItemImages(\''+kind+'\',\''+item.id+'\','+k+')">'+
-        '<button class="img-remove" onclick="removeItemImage(\''+kind+'\',\''+item.id+'\','+k+')"><i class="fa-solid fa-xmark"></i></button></div>';
-    }
-    html += '<div class="sop-manage-item">'+
-      '<div class="smi-row">'+
-        '<span class="smi-text">'+escapeHtml(item.text)+'</span>'+
-        '<span class="smi-actions">'+
-          '<button class="btn-icon btn-sm-icon '+(imgs.length?'has-img':'')+'" title="Gambar referensi ('+imgs.length+')" onclick="toggleImgPanel(\''+item.id+'\')">'+
-            '<i class="fa-solid fa-image"></i>'+(imgs.length?'<span class="img-count">'+imgs.length+'</span>':'')+'</button>'+
-          '<button class="btn-icon btn-sm-icon danger" title="Hapus poin" onclick="deleteChecklistItem(\''+kind+'\',\''+item.id+'\')"><i class="fa-solid fa-trash"></i></button>'+
-        '</span>'+
-      '</div>'+
-      '<div class="sop-img-panel" id="panel-'+item.id+'" style="display:none;">'+
-        '<div class="mini-upload" onclick="document.getElementById(\'file-'+item.id+'\').click()">'+
-          '<i class="fa-solid fa-cloud-arrow-up"></i><span>Upload gambar chart (maks 4)</span></div>'+
-        '<input type="file" accept="image/*" multiple style="display:none;" id="file-'+item.id+'" onchange="handleItemFiles(event,\''+kind+'\',\''+item.id+'\')">'+
-        '<div class="img-preview-grid" id="pv-'+item.id+'">'+pv+'</div>'+
-      '</div></div>';
-  }
-  c.innerHTML = html;
-}
-
-function toggleImgPanel(id){
-  var p = document.getElementById('panel-'+id);
-  if(p) p.style.display = (p.style.display==='none' || !p.style.display) ? 'block' : 'none';
-}
-
-async function handleItemFiles(e, kind, id){
-  var files = Array.prototype.slice.call(e.target.files||[]).filter(function(f){ return f.type && f.type.indexOf('image/')===0; });
-  var it = getItem(kind, id);
-  e.target.value = '';
-  if(!it || !files.length) return;
-  if(!it.images) it.images = [];
-  for(var i=0;i<files.length;i++){
-    if(it.images.length>=4){ showToast('Maksimal 4 gambar per poin','error'); break; }
-    try{ it.images.push(await compressImage(files[i], 1100, 0.75)); }
-    catch(err){ showToast('Gagal memproses gambar','error'); }
-  }
-  await saveData();
-  refreshPanel(it, kind);
-  renderRuleList();
-  renderSopList();
-  showToast('Gambar referensi ditambahkan','success');
-}
-
-function refreshPanel(it, kind){
-  var pv = document.getElementById('pv-'+it.id);
-  if(!pv) return;
-  var html = '';
-  var imgs = it.images||[];
-  for(var k=0;k<imgs.length;k++){
-    html += '<div class="img-preview-item">'+
-      '<img src="'+imgs[k]+'" onclick="openItemImages(\''+kind+'\',\''+it.id+'\','+k+')">'+
-      '<button class="img-remove" onclick="removeItemImage(\''+kind+'\',\''+it.id+'\','+k+')"><i class="fa-solid fa-xmark"></i></button></div>';
-  }
-  pv.innerHTML = html;
-}
-
-async function removeItemImage(kind, id, idx){
-  var it = getItem(kind, id);
-  if(!it) return;
-  it.images.splice(idx,1);
-  await saveData();
-  refreshPanel(it, kind);
-  renderRuleList();
-  renderSopList();
-}
-
-function deleteChecklistItem(kind, id){
-  askConfirm('Hapus poin ini beserta gambarnya?', async function(){
-    if(kind==='rule') appData.rules = appData.rules.filter(function(x){return x.id!==id;});
-    else appData.sops = appData.sops.filter(function(x){return x.id!==id;});
-    await saveData();
-    renderManageLists();
-    renderRuleList();
-    renderSopList();
-    showToast('Poin dihapus','info');
-  });
-}
-
-function addRule(){
-  var inp = document.getElementById('newRuleInput');
-  var v = inp.value.trim();
-  if(!v){ showToast('Tulis poin rule dulu','error'); return; }
-  appData.rules.push({id:'r'+Date.now(), text:v, checked:false, images:[]});
-  inp.value='';
-  saveData(); renderManageLists(); renderRuleList();
-  showToast('Rule ditambahkan','success');
-}
-function addSop(){
-  var inp = document.getElementById('newSopInput');
-  var v = inp.value.trim();
-  if(!v){ showToast('Tulis poin SOP dulu','error'); return; }
-  appData.sops.push({id:'s'+Date.now(), text:v, checked:false, images:[]});
-  inp.value='';
-  saveData(); renderManageLists(); renderSopList();
-  showToast('Poin SOP ditambahkan','success');
-}
-
-// ==========================================
-// TRADING TABLE & LOGS
-// ==========================================
-function populateSelects(){
-  var symSel = document.getElementById('fSymbolSelect');
-  var filtSym = document.getElementById('filterSymbol');
-  var prevSym = filtSym ? filtSym.value : 'all';
-  var syms = appData.symbols || [];
-  var sHtml = '';
-  for(var i=0;i<syms.length;i++) sHtml += '<option value="'+escapeHtml(syms[i])+'">'+escapeHtml(syms[i])+'</option>';
-  if(symSel) symSel.innerHTML = sHtml;
-  var fsHtml = '<option value="all">Semua Pair</option>';
-  for(var j=0;j<syms.length;j++) fsHtml += '<option value="'+escapeHtml(syms[j])+'">'+escapeHtml(syms[j])+'</option>';
-  if(filtSym){ filtSym.innerHTML = fsHtml; if(syms.indexOf(prevSym)>=0) filtSym.value = prevSym; }
-
-  var metSel = document.getElementById('fMethodSelect');
-  var filtMet = document.getElementById('filterMethod');
-  var prevMet = filtMet ? filtMet.value : 'all';
-  var mets = appData.methods || [];
-  var mHtml = '';
-  for(var k=0;k<mets.length;k++) mHtml += '<option value="'+escapeHtml(mets[k])+'">'+escapeHtml(mets[k])+'</option>';
-  if(metSel) metSel.innerHTML = mHtml;
-  var fmHtml = '<option value="all">Semua Metode</option>';
-  for(var l=0;l<mets.length;l++) fmHtml += '<option value="'+escapeHtml(mets[l])+'">'+escapeHtml(mets[l])+'</option>';
-  if(filtMet){ filtMet.innerHTML = fmHtml; if(mets.indexOf(prevMet)>=0) filtMet.value = prevMet; }
-}
-
-function renderTable(){
-  var fType = document.getElementById('filterType').value;
-  var fSym = document.getElementById('filterSymbol').value;
-  var fSess = document.getElementById('filterSession').value;
-  var fMeth = document.getElementById('filterMethod').value;
-  var fRes = document.getElementById('filterResult').value;
-  var fImg = document.getElementById('filterImage').value;
-  var fMonth = document.getElementById('filterMonth').value;
-
-  var list = appData.trades.filter(function(t){
-    if(fType !== 'all' && t.type !== fType) return false;
-    if(fSym !== 'all' && t.symbol !== fSym) return false;
-    if(fSess !== 'all' && t.session !== fSess) return false;
-    if(fMeth !== 'all' && t.method !== fMeth) return false;
-    if(fRes !== 'all'){
-      var p = t.profit || 0;
-      if(fRes==='win' && p<=0) return false;
-      if(fRes==='loss' && p>=0) return false;
-      if(fRes==='breakeven' && p!==0) return false;
-    }
-    if(fImg === 'with' && (!t.images || !t.images.length)) return false;
-    if(fImg === 'without' && t.images && t.images.length > 0) return false;
-    if(fMonth && (t.date||'').indexOf(fMonth)!==0) return false;
-    return true;
-  });
-
-  list.sort(function(a,b){
-    var va = a[sortCol], vb = b[sortCol];
-    if(sortCol==='profit') { va = signedProfit(a); vb = signedProfit(b); }
-    if(va < vb) return sortAsc ? -1 : 1;
-    if(va > vb) return sortAsc ? 1 : -1;
-    return 0;
-  });
-
-  var thead = document.getElementById('tableHead');
-  var tbody = document.getElementById('tableBody');
-  var emptyState = document.getElementById('emptyState');
-  var countEl = document.getElementById('tradeCount');
-  var clearBtn = document.getElementById('clearAllBtn');
-
-  if(countEl) countEl.textContent = list.length + ' trade ditampilkan';
-  if(clearBtn) clearBtn.style.display = appData.trades.length > 0 ? 'inline-flex' : 'none';
-
-  function th(col, label, cls){
-    var sorted = sortCol===col;
-    var icon = sorted ? (sortAsc?'fa-sort-up':'fa-sort-down') : 'fa-sort';
-    return '<th class="'+(cls||'')+(sorted?' sorted':'')+'" onclick="sortBy(\''+col+'\')">'+label+'<i class="fa-solid '+icon+' sort-icon"></i></th>';
-  }
-  thead.innerHTML = '<tr>'+
-    th('date','Tanggal')+th('type','Tipe')+th('symbol','Pair')+th('session','Sesi')+th('method','Metode')+th('profit','P/L ($)','ta-r')+
-    '<th>Catatan & Chart</th>'+
-    '<th class="ta-r">Aksi</th>'+
-  '</tr>';
-
-  if(!list.length){
-    tbody.innerHTML = '';
-    if(emptyState) emptyState.style.display = 'block';
-    return;
-  }
-  if(emptyState) emptyState.style.display = 'none';
-
-  var html = '';
-  for(var i=0;i<list.length;i++){
-    var t = list[i];
-    var isBuy = t.type==='buy', isSell = t.type==='sell', isDep = t.type==='deposit';
-    var tagCls = isBuy?'tag-buy':(isSell?'tag-sell':(isDep?'tag-deposit':'tag-withdraw'));
-    var pVal = signedProfit(t);
-    var pCls = pVal>0?'profit-text':(pVal<0?'loss-text':'');
-
-    var thumbHtml = '<span class="thumb-empty">—</span>';
-    if(t.images && t.images.length){
-      thumbHtml = '<div class="td-thumb" onclick="openTradeImages(\''+escapeHtml(t.id)+'\')">'+
-        '<img src="'+t.images[0]+'" class="thumb-img" alt="chart">'+
-        (t.images.length>1?'<span class="thumb-badge">'+t.images.length+'</span>':'')+
-      '</div>';
-    }
-
-    html += '<tr>'+
-      '<td class="mono">'+fmtDate(t.date)+'</td>'+
-      '<td><span class="tag '+tagCls+'">'+escapeHtml((t.type||'').toUpperCase())+'</span></td>'+
-      '<td class="mono"><strong>'+escapeHtml(t.symbol||'—')+'</strong></td>'+
-      '<td>'+escapeHtml(t.session||'—')+'</td>'+
-      '<td>'+escapeHtml(t.method||'—')+'</td>'+
-      '<td class="mono ta-r '+pCls+'">'+(isBuy||isSell||t.type==='withdraw'?fmtMoney(pVal):'+$'+fmtNum(t.profit||0))+'</td>'+
-      '<td>'+
-        '<div style="display:flex;align-items:center;gap:12px;">'+
-          '<span class="note-cell" title="'+escapeHtml(t.note||'')+'">'+escapeHtml(t.note||'—')+'</span>'+
-          thumbHtml+
-        '</div>'+
-      '</td>'+
-      '<td class="ta-r">'+
-        '<button class="btn-icon btn-xs" onclick="editTrade(\''+escapeHtml(t.id)+'\')" title="Edit"><i class="fa-solid fa-pen"></i></button>'+
-        '<button class="btn-icon btn-xs danger" onclick="deleteTrade(\''+escapeHtml(t.id)+'\')" title="Hapus"><i class="fa-solid fa-trash"></i></button>'+
-      '</td>'+
-    '</tr>';
-  }
-  tbody.innerHTML = html;
-}
-
-function sortBy(col){
-  if(sortCol===col) sortAsc = !sortAsc;
-  else { sortCol = col; sortAsc = (col==='date'); }
-  renderTable();
-}
-
-function clearFilters(){
-  document.getElementById('filterType').value = 'all';
-  document.getElementById('filterSymbol').value = 'all';
-  document.getElementById('filterSession').value = 'all';
-  document.getElementById('filterMethod').value = 'all';
-  document.getElementById('filterResult').value = 'all';
-  document.getElementById('filterImage').value = 'all';
-  document.getElementById('filterMonth').value = '';
-  renderTable();
-}
-
-function openTradeImages(id){
-  var t = null;
-  for(var i=0;i<appData.trades.length;i++) if(appData.trades[i].id===id){ t = appData.trades[i]; break; }
-  if(t && t.images && t.images.length) openLightbox(t.images, 0);
-}
-
-// ==========================================
-// MODALS & TRADING FORM
-// ==========================================
-function openModal(id){
-  editingId = id || null;
-  currentImages = [];
-  var titleEl = document.getElementById('modalTitle');
-  populateSelects();
-  if(editingId){
-    titleEl.textContent = 'Edit Trade';
-    var t = null;
-    for(var i=0;i<appData.trades.length;i++) if(appData.trades[i].id===editingId) { t = appData.trades[i]; break; }
-    if(t){
-      document.getElementById('fType').value = t.type || 'buy';
-      document.getElementById('fSymbolSelect').value = t.symbol || (appData.symbols[0]||'');
-      document.getElementById('fSession').value = t.session || 'London';
-      document.getElementById('fMethodSelect').value = t.method || (appData.methods[0]||'');
-      document.getElementById('fOpenDate').value = t.date || todayStr();
-      document.getElementById('fProfit').value = t.profit !== undefined ? t.profit : '';
-      document.getElementById('fNote').value = t.note || '';
-      currentImages = (t.images || []).slice();
-    }
-  } else {
-    titleEl.textContent = 'Tambah Trade';
-    document.getElementById('fType').value = 'buy';
-    document.getElementById('fOpenDate').value = todayStr();
-    document.getElementById('fProfit').value = '';
-    document.getElementById('fNote').value = '';
-    if(appData.symbols.length) document.getElementById('fSymbolSelect').value = appData.symbols[0];
-    if(appData.methods.length) document.getElementById('fMethodSelect').value = appData.methods[0];
-  }
-  toggleFieldsByType();
-  renderImagePreviews();
-  document.getElementById('tradeModal').classList.add('open');
-}
-
-function closeModal(){
-  document.getElementById('tradeModal').classList.remove('open');
-  editingId = null;
-  currentImages = [];
-}
-
-function toggleFieldsByType(){
-  var type = document.getElementById('fType').value;
-  var symGroup = document.getElementById('fSymbolGroup');
-  var sessGroup = document.getElementById('fSessionGroup');
-  var methGroup = document.getElementById('fMethodGroup');
-  var profitLbl = document.getElementById('fProfitLabel');
-  var imgGroup = document.getElementById('fImageGroup');
-
-  if(type==='deposit' || type==='withdraw'){
-    symGroup.style.display = 'none';
-    sessGroup.style.display = 'none';
-    methGroup.style.display = 'none';
-    imgGroup.style.display = 'none';
-    profitLbl.textContent = (type==='deposit'?'Jumlah Deposit ($)':'Jumlah Withdraw ($)');
-  } else {
-    symGroup.style.display = 'flex';
-    sessGroup.style.display = 'flex';
-    methGroup.style.display = 'flex';
-    imgGroup.style.display = 'flex';
-    profitLbl.textContent = 'Profit/Loss ($)';
-  }
-}
-
-async function saveTrade(){
-  var type = document.getElementById('fType').value;
-  var date = document.getElementById('fOpenDate').value;
-  var profitVal = parseFloat(document.getElementById('fProfit').value);
-  if(!date){ showToast('Tanggal harus diisi','error'); return; }
-  if(isNaN(profitVal)){ showToast('Profit/Loss/Jumlah harus berupa angka','error'); return; }
-
-  var tradeObj = {
-    id: editingId || ('t_' + Date.now()),
-    type: type,
-    date: date,
-    profit: profitVal,
-    note: document.getElementById('fNote').value.trim(),
-    images: currentImages.slice()
-  };
-
-  if(type==='buy' || type==='sell'){
-    tradeObj.symbol = document.getElementById('fSymbolSelect').value;
-    tradeObj.session = document.getElementById('fSession').value;
-    tradeObj.method = document.getElementById('fMethodSelect').value;
-  } else {
-    tradeObj.symbol = '';
-    tradeObj.session = '';
-    tradeObj.method = '';
-    tradeObj.images = [];
-  }
-
-  if(editingId){
-    var idx = -1;
-    for(var i=0;i<appData.trades.length;i++) if(appData.trades[i].id===editingId) { idx=i; break; }
-    if(idx>=0) appData.trades[idx] = tradeObj;
-    showToast('Trade berhasil diperbarui','success');
-  } else {
-    appData.trades.unshift(tradeObj);
-    showToast('Trade berhasil ditambahkan','success');
-  }
-
-  closeModal();
-  await saveData();
-  renderAll();
-}
-
-function editTrade(id){ openModal(id); }
-
-function deleteTrade(id){
-  askConfirm('Hapus data trade ini?', async function(){
-    appData.trades = appData.trades.filter(function(t){ return t.id!==id; });
-    await saveData();
-    renderAll();
-    showToast('Trade dihapus','info');
-  });
-}
-
-function confirmClearAll(){
-  askConfirm('PERINGATAN: Semua log trading akan dihapus permanen!', async function(){
-    appData.trades = [];
-    await saveData();
-    renderAll();
-    showToast('Semua log trading telah dihapus','info');
-  });
-}
-
-// ==========================================
-// IMAGE PREVIEWS & DROPZONE
-// ==========================================
-function renderImagePreviews(){
-  var grid = document.getElementById('imgPreviewGrid');
-  if(!grid) return;
-  var html = '';
-  for(var i=0;i<currentImages.length;i++){
-    html += '<div class="img-preview-item">'+
-      '<img src="'+currentImages[i]+'" onclick="openLightbox(currentImages,'+i+')">'+
-      '<button class="img-remove" onclick="removeTradeImage('+i+')"><i class="fa-solid fa-xmark"></i></button></div>';
-  }
-  grid.innerHTML = html;
-}
-
-function removeTradeImage(idx){
-  currentImages.splice(idx, 1);
-  renderImagePreviews();
-}
-
-document.addEventListener('DOMContentLoaded', function(){
-  var area = document.getElementById('uploadArea');
-  var fileInp = document.getElementById('fileInput');
-  async function handleTradeFiles(files){
-    files = Array.prototype.slice.call(files||[]).filter(function(f){ return f.type && f.type.indexOf('image/')===0; });
-    for(var i=0;i<files.length;i++){
-      if(currentImages.length>=3){ showToast('Maksimal 3 gambar per trade','error'); break; }
-      try{ currentImages.push(await compressImage(files[i], 1280, 0.75)); }
-      catch(err){ showToast('Gagal memproses gambar','error'); }
-    }
-    renderImagePreviews();
-  }
-  if(area && fileInp){
-    area.onclick = function(){ fileInp.click(); };
-    area.addEventListener('dragover', function(e){ e.preventDefault(); area.classList.add('dragover'); });
-    area.addEventListener('dragleave', function(){ area.classList.remove('dragover'); });
-    area.addEventListener('drop', function(e){ e.preventDefault(); area.classList.remove('dragover'); handleTradeFiles(e.dataTransfer.files); });
-    fileInp.onchange = function(e){ var f = e.target.files; handleTradeFiles(f).then(function(){ fileInp.value=''; }); };
-  }
-});
-
-// ==========================================
-// LIGHTBOX
-// ==========================================
-function openLightbox(imgs, idx){
-  lbImages = Array.isArray(imgs) ? imgs : [imgs];
-  lbIndex = idx || 0;
-  updateLightboxContent();
-  document.getElementById('lightbox').classList.add('open');
-}
-function closeLightbox(){
-  document.getElementById('lightbox').classList.remove('open');
-}
-function changeLightbox(dir){
-  lbIndex += dir;
-  if(lbIndex<0) lbIndex = lbImages.length-1;
-  if(lbIndex>=lbImages.length) lbIndex = 0;
-  updateLightboxContent();
-}
-function updateLightboxContent(){
-  var img = document.getElementById('lbImg');
-  var counter = document.getElementById('lbCounter');
-  var dots = document.getElementById('lbDots');
-  var prev = document.getElementById('lbPrev');
-  var next = document.getElementById('lbNext');
-
-  if(img) img.src = lbImages[lbIndex];
-  if(counter) counter.textContent = (lbIndex+1) + ' / ' + lbImages.length;
-  if(prev) prev.style.display = lbImages.length>1?'flex':'none';
-  if(next) next.style.display = lbImages.length>1?'flex':'none';
-
-  if(dots){
-    var dh = '';
-    if(lbImages.length>1){
-      for(var i=0;i<lbImages.length;i++){
-        dh += '<button class="lb-dot'+(i===lbIndex?' active':'')+'" onclick="lbIndex='+i+';updateLightboxContent()"></button>';
-      }
-    }
-    dots.innerHTML = dh;
-  }
-}
-
-// ==========================================
-// SETTINGS & MODALS
-// ==========================================
-function openInitialBalanceModal(){
-  document.getElementById('cfgInitialBalance').value = appData.initialBalance || 10000;
-  document.getElementById('balanceModal').classList.add('open');
-}
-function closeBalanceModal(){ document.getElementById('balanceModal').classList.remove('open'); }
-async function saveInitialBalance(){
-  var val = parseFloat(document.getElementById('cfgInitialBalance').value);
-  if(isNaN(val) || val<0){ showToast('Masukkan angka saldo yang valid','error'); return; }
-  appData.initialBalance = val;
-  await saveData();
-  closeBalanceModal();
-  renderAll();
-  showToast('Saldo awal disimpan','success');
-}
-
-function openDataModal(){
-  renderDataSymbols();
-  renderDataMethods();
-  document.getElementById('dataModal').classList.add('open');
-}
-function closeDataModal(){ document.getElementById('dataModal').classList.remove('open'); populateSelects(); renderAll(); }
-
-function renderDataSymbols(){
-  var c = document.getElementById('symbolManageList');
-  var html = '';
-  var syms = appData.symbols || [];
-  for(var i=0;i<syms.length;i++){
-    html += '<span class="symbol-chip">'+escapeHtml(syms[i])+'<button onclick="deleteSymbolAt('+i+')"><i class="fa-solid fa-xmark"></i></button></span>';
-  }
-  c.innerHTML = html;
-}
-async function addSymbol(){
-  var inp = document.getElementById('newSymbolInput');
-  var v = inp.value.trim().toUpperCase();
-  if(!v) return;
-  if(appData.symbols.indexOf(v)<0){
-    appData.symbols.push(v);
-    await saveData();
-    inp.value='';
-    renderDataSymbols();
-    showToast('Simbol ditambahkan','success');
-  } else {
-    showToast('Simbol sudah ada','error');
-  }
-}
-async function deleteSymbolAt(i){
-  if(appData.symbols.length<=1){ showToast('Minimal harus ada 1 simbol','error'); return; }
-  appData.symbols.splice(i,1);
-  await saveData();
-  renderDataSymbols();
-  showToast('Simbol dihapus','info');
-}
-
-function renderDataMethods(){
-  var c = document.getElementById('methodManageList');
-  var html = '';
-  var mets = appData.methods || [];
-  for(var i=0;i<mets.length;i++){
-    html += '<span class="symbol-chip">'+escapeHtml(mets[i])+'<button onclick="deleteMethodAt('+i+')"><i class="fa-solid fa-xmark"></i></button></span>';
-  }
-  c.innerHTML = html;
-}
-async function addMethod(){
-  var inp = document.getElementById('newMethodInput');
-  var v = inp.value.trim();
-  if(!v) return;
-  if(appData.methods.indexOf(v)<0){
-    appData.methods.push(v);
-    await saveData();
-    inp.value='';
-    renderDataMethods();
-    showToast('Metode ditambahkan','success');
-  } else {
-    showToast('Metode sudah ada','error');
-  }
-}
-async function deleteMethodAt(i){
-  if(appData.methods.length<=1){ showToast('Minimal harus ada 1 metode','error'); return; }
-  appData.methods.splice(i,1);
-  await saveData();
-  renderDataMethods();
-  showToast('Metode dihapus','info');
-}
-
-function openSopModal(){
-  renderManageLists();
-  document.getElementById('sopModal').classList.add('open');
-}
-function closeSopModal(){ document.getElementById('sopModal').classList.remove('open'); renderRuleList(); renderSopList(); }
-
-function openExportModal(){ document.getElementById('exportModal').classList.add('open'); }
-function openImportModal(){ document.getElementById('importModal').classList.add('open'); }
-
-function exportData(){
-  var copy = Object.assign({}, appData);
-  delete copy.config;
-  var dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(copy, null, 2));
-  var dlAnchor = document.createElement('a');
-  dlAnchor.setAttribute('href', dataStr);
-  dlAnchor.setAttribute('download', 'pro_trading_journal_backup_' + todayStr() + '.json');
-  document.body.appendChild(dlAnchor);
-  dlAnchor.click();
-  dlAnchor.remove();
-  document.getElementById('exportModal').classList.remove('open');
-  showToast('Backup JSON berhasil di-download', 'success');
-}
-
-function importData(e){
-  var file = e.target.files[0];
-  if(!file) return;
-  var reader = new FileReader();
-  reader.onload = async function(evt){
-    try{
-      var parsed = JSON.parse(evt.target.result);
-      if(parsed && Array.isArray(parsed.trades)){
-        var cfg = appData.config;
-        appData = parsed;
-        appData.config = cfg;
-        normalizeData();
-        await saveData();
-        renderAll();
-        document.getElementById('importModal').classList.remove('open');
-        showToast('Data berhasil di-import!', 'success');
-      } else {
-        throw new Error('Format salah');
-      }
-    } catch(err){
-      showToast('Gagal import file: format tidak valid', 'error');
-    }
-  };
-  reader.readAsText(file);
-  e.target.value = '';
-}
-
-function exportExcel(){
-  if (typeof XLSX === 'undefined') {
-    showToast('Library Excel belum siap', 'error');
-    return;
-  }
-  var rows = appData.trades.map(function(t, i){
-    return {
-      No: i + 1,
-      Tanggal: t.date || '',
-      Tipe: (t.type || '').toUpperCase(),
-      Pair: t.symbol || '',
-      Sesi: t.session || '',
-      Metode: t.method || '',
-      'Profit/Loss ($)': signedProfit(t),
-      Catatan: t.note || ''
-    };
-  });
-  var ws = XLSX.utils.json_to_sheet(rows);
-  var wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Trading Log');
-  XLSX.writeFile(wb, 'Pro_Trading_Journal_' + todayStr() + '.xlsx');
-  document.getElementById('exportModal').classList.remove('open');
-  showToast('Laporan Excel berhasil di-export', 'success');
-}
-
-function askConfirm(msg, cb){
-  document.getElementById('confirmMsg').textContent = msg;
-  confirmCb = cb;
-  document.getElementById('confirmModal').classList.add('open');
-}
-function closeConfirm(){
-  document.getElementById('confirmModal').classList.remove('open');
-  confirmCb = null;
-}
-document.getElementById('confirmBtn').onclick = function(){
-  var cb = confirmCb;
-  closeConfirm();
-  if(typeof cb === 'function') cb();
-};
-
-function renderAll(){
-  updateGlobalSessions();
-  renderStats();
-  renderCharts();
-  renderMonthly();
-  renderSymbols();
-  renderRuleList();
-  renderSopList();
-  populateSelects();
-  renderTable();
-}
-
-window.onload = async function(){
-  await loadLocalData();
-  renderAll();
-  setInterval(updateGlobalSessions, 60000);
-
-  var c = getDriveCfg();
-  if (c.url && c.key) await pullFromDrive(false);
-  else updateSyncStatus('yellow', 'Drive: belum dikonfigurasi');
-};
-</script>
-</body>
-</html>
+// URL & key Drive: isi di sini, atau lewat tombol Drive. Jangan bagikan file ini ke orang lain.
+var DRIVE_URL='https://script.google.com/macros/s/AKfycbz-v0avocjtH8_5qTj7rnCXiAZTnRao1IusGixU9bx3sAB-uJMZdfyLfMTN8nGxN8-X/exec',DRIVE_KEY='JurnalTerang1';
+var SCHEMA=5,KEY='pro_tj_data_v5',$=function(i){return document.getElementById(i)};
+function defStrat(){return{pair:'XAUUSD',htf:'M15',conf:'M5',entry:'M3',rs:'00:00',re:'06:59',ss:'07:00',se:'09:00',setup:'Liquidity Sweep + MSS + IFVG',rr:1.5,risk:0.25,max:2}}
+function mk(x){x.checked=false;x.images=[];return x}
+function defRules(){return[{id:'r1',text:'Hanya trading {pair}.'},{id:'r2',text:'Risiko maksimal {risk} per trade.'},{id:'r3',text:'Maksimal {max} entry per hari — stop jika sudah tercapai.'},{id:'r4',text:'Entry hanya di trading session {sess}.'},{id:'r5',text:'Setup wajib lengkap: {setup}. Tidak lengkap = tidak entry.'},{id:'r6',text:'Target RR {rr}.'}].map(mk)}
+function defSops(){return[{id:'s1',text:'Tandai high & low range liquidity {range}.'},{id:'s2',text:'Tunggu trading session {sess}; jangan entry di luar jam ini.'},{id:'s3',text:'{htf}: tunggu liquidity sweep di high/low range.'},{id:'s4',text:'{conf}: tunggu konfirmasi MSS setelah sweep.'},{id:'s5',text:'{entry}: entry di IFVG searah MSS.'},{id:'s6',text:'SL di luar swing sweep, TP RR {rr}, hitung lot dari risiko {risk}.'},{id:'s7',text:'Screenshot chart ({htf}/{conf}/{entry}) lalu catat di jurnal.'}].map(mk)}
+var D={schema:SCHEMA,initialBalance:10000,symbols:['XAUUSD'],methods:['Liquidity Sweep + MSS + IFVG'],strategy:defStrat(),rules:defRules(),sops:defSops(),checkDate:'',mt5:'auto',trades:[],config:{},updatedAt:0};
+var SER=[],cur=[],editId=null,busy=false,ready=false,pt=null,eqCh=null,lbA=[],lbI=0;
+var SF=[['pair','Pair','text'],['setup','Setup','text'],['htf','HTF','text'],['conf','Konfirmasi','text'],['entry','Entry','text'],['max','Maks entry per hari','number'],['rs','Range mulai (WIB)','time'],['re','Range selesai (WIB)','time'],['ss','Session mulai (WIB)','time'],['se','Session selesai (WIB)','time'],['rr','Target RR (1:x)','number'],['risk','Risiko (%)','number']];
+// ---------- helpers
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+function n2(n){return(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function money(n){return(n<0?'-':'+')+'$'+n2(Math.abs(n))}
+function f2(x){return String(x).replace('.',',')}
+function cl(n){return n>0?'pr':n<0?'ls':''}
+function sp(t){return t.type=='withdraw'?-Math.abs(t.profit||0):(t.profit||0)}
+function isT(t){return t.type=='buy'||t.type=='sell'}
+function tmin(t){var p=(t||'0:0').split(':');return+p[0]*60+ +p[1]}
+function rng(a,b){return a.replace(':','.')+'–'+b.replace(':','.')+' WIB'}
+function wib(){var d=new Date(Date.now()+252e5);return{date:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes(),s:d.getUTCSeconds(),hm:d.toISOString().slice(11,16),hms:d.toISOString().slice(11,19)}}
+function fmtD(d){var x=new Date(d+'T00:00:00');return isNaN(x)?(d||'-'):x.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'2-digit'})}
+function toast(m){var e=document.createElement('div');e.textContent=m;$('toast').appendChild(e);setTimeout(function(){e.remove()},3000)}
+function ip(s){var S=D.strategy,M={pair:S.pair,htf:S.htf,conf:S.conf,entry:S.entry,range:rng(S.rs,S.re),sess:rng(S.ss,S.se),setup:S.setup,rr:'1:'+f2(S.rr),risk:f2(S.risk)+'%',max:S.max};return String(s).replace(/\{(\w+)\}/g,function(m,k){return k in M?M[k]:m})}
+function sess(t){var h=Math.floor(tmin(t)/60);return h>=7&&h<14?'Asia':h>=14&&h<20?'London':(h>=20||h<5)?'New York':'Luar Sesi'}
+function compress(f){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(e){var im=new Image();im.onload=function(){var k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.75))};im.onerror=no;im.src=e.target.result};r.onerror=no;r.readAsDataURL(f)})}
+// ---------- data & migrasi
+function migrate(d){d=d||{};if((d.schema||0)>=SCHEMA)return d;
+function keep(a,p){return(a||[]).filter(function(x){return(x.images&&x.images.length)||!new RegExp('^'+p+'[1-9]$').test(x.id)}).map(function(x){return{id:String(x.id),text:x.text,checked:false,images:x.images||[]}})}
+d.rules=defRules().concat(keep(d.rules,'r'));d.sops=defSops().concat(keep(d.sops,'s'));d.strategy=d.strategy||defStrat();d.schema=SCHEMA;d.checkDate='';return d}
+function norm(){D.config=D.config||{};D.strategy=Object.assign(defStrat(),D.strategy);
+['rules','sops','trades'].forEach(function(k){D[k]=(D[k]||[]).map(function(x){x=Object.assign({},x);x.id=String(x.id);if(!Array.isArray(x.images))x.images=[];return x})});
+if(!D.symbols||!D.symbols.length)D.symbols=[D.strategy.pair];if(!D.methods||!D.methods.length)D.methods=[D.strategy.setup];
+if(D.symbols.indexOf(D.strategy.pair)<0)D.symbols.unshift(D.strategy.pair);if(D.methods.indexOf(D.strategy.setup)<0)D.methods.unshift(D.strategy.setup);if(!D.initialBalance)D.initialBalance=10000}
+function roll(){var d=wib().date;if(D.checkDate!==d){D.rules.concat(D.sops).forEach(function(x){x.checked=false});D.checkDate=d;return true}return false}
+async function loadLocal(){var s=null;try{s=await localforage.getItem(KEY)||await localforage.getItem('pro_tj_data_v4')}catch(e){}
+if(!s){try{var l=localStorage.getItem(KEY)||localStorage.getItem('pro_tj_data_v4');if(l)s=JSON.parse(l)}catch(e){}}
+if(s){var was=(s.schema||0)>=SCHEMA;s=migrate(s);D=Object.assign(D,s);if(!was)D.updatedAt=Date.now()}norm()}
+async function saveLocal(){try{await localforage.setItem(KEY,D)}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+async function save(){D.updatedAt=Date.now();await saveLocal();clearTimeout(pt);if(ready)pt=setTimeout(function(){push(false)},1500)}
+// ---------- Google Drive
+function cfg(){var c=D.config||{};return{url:c.url||DRIVE_URL,key:c.key||DRIVE_KEY}}
+function cfgDrive(){var c=cfg(),u=prompt('URL Google Apps Script Web App:',c.url);if(u===null)return;var k=prompt('User key (samakan di semua perangkat):',c.key);if(k===null)return;D.config={url:u.trim(),key:k.trim()};saveLocal();pull(true)}
+function ss(c,t){$('sync').innerHTML='<span class="'+c+'">●</span> '+esc(t)}
+async function push(man){var c=cfg();if(!c.url||!c.key){if(man)cfgDrive();return}if(busy){return}busy=true;ss('wr','Drive: mengunggah…');
+try{var cp=Object.assign({},D);delete cp.config;var r=await fetch(c.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({userKey:c.key,content:cp})}),j=await r.json();if(!j.success)throw new Error(j.error);ready=true;ss('pr','Drive: tersimpan '+new Date().toLocaleTimeString());if(man)toast('Tersimpan ke Drive')}
+catch(e){ss('ls','Drive: gagal upload');if(man)toast('Gagal upload ke Drive')}busy=false}
+async function pull(man){var c=cfg();if(!c.url||!c.key){ss('wr','Drive: belum dikonfigurasi');if(man)cfgDrive();return}if(busy)return;busy=true;ss('wr','Drive: menarik data…');var up=false,tm;
+try{var ac=new AbortController();tm=setTimeout(function(){ac.abort()},30000);var r=await fetch(c.url+'?userKey='+encodeURIComponent(c.key),{redirect:'follow',signal:ac.signal});clearTimeout(tm);var j=await r.json();if(!j.success)throw new Error(j.error);
+if(j.data){if(!man&&(D.updatedAt||0)>(j.data.updatedAt||0))up=true;else{var cf=D.config;D=Object.assign({},D,migrate(j.data));D.config=cf;norm();roll();await saveLocal();renderAll();if(man)toast('Data dari Drive dimuat')}}else up=true;
+ready=true;ss('pr','Drive: terhubung ('+c.key+')')}catch(e){clearTimeout(tm);ss('ls','Drive: offline / gagal');if(man)toast('Gagal terhubung ke Drive')}
+busy=false;if(up)push(false)}
+// ---------- strategi & status
+function stratRows(){var S=D.strategy;return[['Pair',S.pair],['HTF',S.htf],['Konfirmasi',S.conf],['Entry',S.entry],['Range liquidity',rng(S.rs,S.re)],['Trading session',rng(S.ss,S.se)],['Setup',S.setup],['Target RR','1:'+f2(S.rr)],['Risiko',f2(S.risk)+'%'],['Maksimal entry',S.max+' kali per hari']]}
+function renderStrat(){$('stg').innerHTML=stratRows().map(function(r){return'<tr><td class="mu">'+r[0]+'</td><td><b>'+esc(r[1])+'</b></td></tr>'}).join('')}
+function openStrat(){$('sForm').innerHTML=SF.map(function(f){return'<label class="f'+(f[0]=='setup'?' full':'')+'">'+f[1]+'<input id="sf_'+f[0]+'" type="'+f[2]+'"'+(f[2]=='number'?' step="any" inputmode="decimal"':'')+' value="'+esc(D.strategy[f[0]])+'"></label>'}).join('');$('mS').classList.add('on')}
+function saveStrat(){var n={};for(var i=0;i<SF.length;i++){var k=SF[i][0],v=$('sf_'+k).value.trim();if(SF[i][2]=='number')v=parseFloat(v);if(v===''||v==null||(SF[i][2]=='number'&&!(v>0))){toast('Isi semua kolom dengan benar');return}n[k]=v}
+D.strategy=n;norm();closeM('mS');save();renderAll();toast('Strategi disimpan')}
+function phase(){var S=D.strategy,n=wib().min,a=tmin(S.rs),b=tmin(S.re),c=tmin(S.ss),d=tmin(S.se);
+if(n>=c&&n<=d)return{t:'SESSION TRADING',c:'pr',nx:d+1,l:'session selesai'};
+if(n>=a&&n<=b)return{t:'Range liquidity',c:'wr',nx:c>n?c:c+1440,l:'session dimulai'};
+return{t:'Di luar session',c:'mu',nx:n<c?c:c+1440,l:'session dimulai'}}
+function eqNow(){return SER.length?SER[SER.length-1].eq:D.initialBalance}
+function z(x){return(x<10?'0':'')+x}
+function m2s(m){m=(m%1440+1440)%1440;return z(Math.floor(m/60))+'.'+z(m%60)}
+function usDst(ms){var y=new Date(ms).getUTCFullYear();function nth(m,n){var f=new Date(Date.UTC(y,m,1)).getUTCDay();return 1+(7-f)%7+(n-1)*7}return ms>=Date.UTC(y,2,nth(2,2),7)&&ms<Date.UTC(y,10,nth(10,1),6)}
+function mt5Off(ms){var m=D.mt5;return(m==null||m==='auto')?(usDst(ms)?3:2):+m}
+function mt5Str(ms,sec){return new Date(ms+mt5Off(ms)*36e5).toISOString().slice(11,sec?19:16)}
+function mt5T(date,time){if(!date||!time)return'';var ms=Date.UTC(+date.slice(0,4),+date.slice(5,7)-1,+date.slice(8,10),0,tmin(time)-420);return isNaN(ms)?'':mt5Str(ms).replace(':','.')}
+function setMt5(){var v=prompt("Offset jam server MT5 dari UTC (mis. 2 atau 3).\nKetik 'auto' untuk GMT+2 / GMT+3 mengikuti DST AS (cek jam Market Watch di MT5):",D.mt5==null?'auto':D.mt5);if(v===null)return;v=v.trim().toLowerCase();if(v!=='auto'){v=parseFloat(v);if(isNaN(v)||v<-12||v>14){toast('Offset tidak valid');return}}D.mt5=v;save();renderAll()}
+function renderStatus(){var S=D.strategy,now=Date.now(),w=wib(),p=phase(),off=mt5Off(now),sec=p.nx*60-(w.min*60+w.s),td=D.trades.filter(function(t){return isT(t)&&t.date===w.date}),pl=td.reduce(function(a,t){return a+(t.profit||0)},0),rk=eqNow()*S.risk/100,full=td.length>=S.max,
+win=m2s(tmin(S.ss)-420+off*60)+'–'+m2s(tmin(S.se)-420+off*60);
+function c(l,v,s,k){return'<div class="st"><small>'+l+'</small><b class="'+(k||'')+'">'+v+'</b><i>'+s+'</i></div>'}
+$('stat').innerHTML=c('Jam sekarang (WIB)',w.hms,fmtD(w.date)+' · GMT+7')+c('Jam MT5 (server)',mt5Str(now,1),'GMT'+(off>=0?'+':'')+off+' · session '+win+' MT5')+
+c('Fase',p.t,z(Math.floor(sec/3600))+':'+z(Math.floor(sec%3600/60))+':'+z(sec%60)+' lagi · '+p.l,p.c)+
+c('Entry hari ini',td.length+' / '+S.max,full?'LIMIT TERCAPAI — stop entry':'sisa '+(S.max-td.length)+' entry',full?'ls':'')+
+c('P/L hari ini',money(pl),'batas rugi harian ≈ -$'+n2(rk*S.max),cl(pl))+c('Risiko per trade','$'+n2(rk),f2(S.risk)+'% dari equity')}
+// ---------- checklist
+function tab(x){['D','P'].forEach(function(k){$('pane'+k).classList.toggle('on',k==x);$('tab'+k).classList.toggle('on',k==x)});try{sessionStorage.setItem('tj_tab',x)}catch(e){}if(eqCh)eqCh.resize()}
+function renderLists(){var tot=0,dn=0;[['sops','lS','pS'],['rules','lR','pR']].forEach(function(a){var k=a[0],arr=D[k];
+$(a[1]).innerHTML=arr.length?arr.map(function(x){var im=(x.images||[]).map(function(s,i){return'<div><img src="'+s+'" alt="referensi" onclick="openIt(\''+k+'\',\''+x.id+'\','+i+')"><button title="Hapus gambar" onclick="rmImg(\''+k+'\',\''+x.id+'\','+i+')">×</button></div>'}).join('');
+return'<div class="it'+(x.checked?' on':'')+'"><label class="il"><input type="checkbox" '+(x.checked?'checked':'')+' onchange="tg(\''+k+'\',\''+x.id+'\')"><span>'+esc(ip(x.text))+'</span></label><div class="ia"><button title="Tambah gambar" onclick="pickImg(\''+k+'\',\''+x.id+'\')">📷</button><button title="Hapus poin" onclick="delI(\''+k+'\',\''+x.id+'\')">×</button></div>'+(im?'<div class="ig">'+im+'</div>':'')+'</div>'}).join(''):'<div class="mu">Belum ada poin.</div>';
+var d=arr.filter(function(x){return x.checked}).length;$(a[2]).textContent=d+'/'+arr.length;tot+=arr.length;dn+=d});$('pAll').textContent=dn+'/'+tot}
+function tg(k,id){D[k].forEach(function(x){if(x.id==id)x.checked=!x.checked});save();renderLists()}
+function addI(k){var v=prompt('Tulis poin baru (boleh pakai {pair} {risk} {rr} {max} {sess} {range} {setup}):');if(!v||!v.trim())return;D[k].push({id:k[0]+Date.now(),text:v.trim(),checked:false,images:[]});save();renderLists()}
+function delI(k,id){if(!confirm('Hapus poin ini beserta gambarnya?'))return;D[k]=D[k].filter(function(x){return x.id!=id});save();renderLists()}
+var tgtI=null;
+function pickImg(k,id){tgtI={k:k,id:id};$('iF').click()}
+async function itemImgs(e){var fs=Array.prototype.slice.call(e.target.files).filter(function(f){return f.type.indexOf('image/')==0}),x=tgtI&&D[tgtI.k].filter(function(y){return y.id==tgtI.id})[0];e.target.value='';if(!x)return;
+for(var i=0;i<fs.length;i++){if(x.images.length>=4){toast('Maksimal 4 gambar per poin');break}try{x.images.push(await compress(fs[i]))}catch(err){toast('Gagal memproses gambar')}}save();renderLists()}
+function openIt(k,id,i){var x=D[k].filter(function(y){return y.id==id})[0];if(x&&x.images.length){lbA=x.images;lbI=i;$('lbImg').src=lbA[i];$('lb').classList.add('on')}}
+function rmImg(k,id,i){if(!confirm('Hapus gambar ini?'))return;var x=D[k].filter(function(y){return y.id==id})[0];if(x){x.images.splice(i,1);save();renderLists()}}
+// ---------- seri equity, stats
+function series(){var ev=D.trades.map(function(t,i){return{t:t,i:i}}).sort(function(a,b){var x=(a.t.date||'')+(a.t.time||''),y=(b.t.date||'')+(b.t.time||'');return x<y?-1:x>y?1:b.i-a.i}),eq=D.initialBalance||0;
+return ev.map(function(o){var t=o.t,b=eq,R=null;eq+=sp(t);if(isT(t)&&t.risk>0&&b>0)R=(t.profit||0)/(b*t.risk/100);return{t:t,before:b,eq:eq,R:R}})}
+function renderStats(){var T=SER.filter(function(o){return isT(o.t)}).map(function(o){return o.t}),init=D.initialBalance||0,E=eqNow(),net=T.reduce(function(a,t){return a+(t.profit||0)},0),
+W=T.filter(function(t){return t.profit>0}),L=T.filter(function(t){return t.profit<0}),dec=W.length+L.length,gp=W.reduce(function(a,t){return a+t.profit},0),gl=Math.abs(L.reduce(function(a,t){return a+t.profit},0)),
+pf=gl>0?gp/gl:(gp>0?Infinity:0),pk=init,dd=0,Rs=SER.filter(function(o){return o.R!=null}).map(function(o){return o.R}),vt=T.filter(function(t){return Array.isArray(t.viol)}),ok=vt.filter(function(t){return!t.viol.length}).length,st=0;
+SER.forEach(function(o){pk=Math.max(pk,o.eq);dd=Math.max(dd,(pk-o.eq)/pk*100)});
+for(var i=T.length-1,sg=0;i>=0;i--){var s=T[i].profit>0?1:T[i].profit<0?-1:0;if(!s)continue;if(!sg)sg=s;if(s==sg)st++;else break}
+// T diurutkan dari seri (lama→baru) sehingga loop mundur = streak terbaru
+var avgR=Rs.length?Rs.reduce(function(a,b){return a+b},0)/Rs.length:null;
+function c(l,v,s,k){return'<div class="st"><small>'+l+'</small><b class="'+(k||'')+'">'+v+'</b><i>'+s+'</i></div>'}
+$('sts').innerHTML=c('Equity','$'+n2(E),'Awal $'+n2(init),E>=init?'pr':'ls')+c('Total P/L',money(net),W.length+'W · '+L.length+'L · '+(T.length-dec)+'BE',cl(net))+
+c('Win rate',dec?(W.length/dec*100).toFixed(1)+'%':'—',dec+' trade selesai')+c('Profit factor',T.length?(pf===Infinity?'∞':pf.toFixed(2)):'—','profit ÷ loss',pf>=1?'pr':'ls')+
+c('Rata-rata R',avgR==null?'—':(avgR>=0?'+':'')+avgR.toFixed(2)+'R',Rs.length+' trade punya data risiko',cl(avgR||0))+c('Max drawdown',dd.toFixed(2)+'%','dari puncak equity',dd>5?'ls':'')+
+c('Kepatuhan aturan',vt.length?Math.round(ok/vt.length*100)+'%':'—',ok+' dari '+vt.length+' trade bersih',vt.length&&ok/vt.length>=.8?'pr':'wr')+c('Streak',st?st+(T.length&&T[T.length-1].profit>0?' win':' loss'):'—',T.length+' total trade')}
+function renderChart(){if(typeof Chart=='undefined')return;var lb=['Start'],da=[D.initialBalance||0];SER.forEach(function(o){lb.push(fmtD(o.t.date));da.push(Math.round(o.eq*100)/100)});
+var col=da[da.length-1]>=da[0]?'#10b981':'#f43f5e';if(eqCh)eqCh.destroy();eqCh=new Chart($('eqC'),{type:'line',data:{labels:lb,datasets:[{data:da,borderColor:col,backgroundColor:col+'22',fill:true,tension:.3,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8,color:'#9ca3af'},grid:{display:false}},y:{ticks:{color:'#9ca3af'},grid:{color:'rgba(255,255,255,.05)'}}}}})}
+// ---------- tabel
+function renderTable(){var fT=$('fT').value,fR=$('fR').value,fM=$('fM').value,L=SER.slice().reverse().filter(function(o){var t=o.t,p=t.profit||0;
+if(fT&&t.type!=fT)return false;if(fR=='w'&&p<=0)return false;if(fR=='l'&&p>=0)return false;if(fR=='v'&&!(t.viol&&t.viol.length))return false;if(fM&&(t.date||'').indexOf(fM)!==0)return false;return true});
+$('cnt').textContent=L.length+' ditampilkan';
+$('tb').innerHTML=L.length?L.map(function(o){var t=o.t,v=sp(t),tg=t.type=='buy'?'buy':t.type=='sell'?'sell':t.type=='deposit'?'dep':'wd',
+fl=!isT(t)?'':Array.isArray(t.viol)?(t.viol.length?t.viol.map(function(x){return'<span class="tag sell" style="margin:1px">'+esc(x)+'</span>'}).join(''):'<span class="pr">✓ patuh</span>'):'<span class="mu">—</span>',
+im=t.images&&t.images.length?'<img class="th" src="'+t.images[0]+'" onclick="openImgs(\''+t.id+'\')">':'';
+return'<tr><td class="mn">'+fmtD(t.date)+(t.time?'<div class="mu">'+t.time.replace(':','.')+' WIB · '+mt5T(t.date,t.time)+' MT5</div>':'')+'</td><td><span class="tag '+tg+'">'+t.type.toUpperCase()+'</span></td><td class="mn">'+esc(t.symbol||'—')+'</td><td>'+esc(t.method||'—')+'</td><td class="mn '+cl(v)+'"><b>'+money(v)+'</b></td><td class="mn '+(o.R==null?'mu':cl(o.R))+'">'+(o.R==null?'—':(o.R>0?'+':'')+o.R.toFixed(2)+'R')+'</td><td>'+fl+'</td><td><div style="display:flex;gap:8px;align-items:center"><span class="mu" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(t.note)+'">'+esc((t.emo?t.emo+(t.note?' · ':''):'')+(t.note||'')||'—')+'</span>'+im+'</div></td><td style="white-space:nowrap"><button class="b" onclick="openT(\''+t.id+'\')">✎</button> <button class="b bx" onclick="delT(\''+t.id+'\')">🗑</button></td></tr>'}).join(''):'<tr><td colspan="9" class="mu" style="text-align:center;padding:28px">Belum ada data. Klik “+ Trade” untuk mulai.</td></tr>'}
+function openImgs(id){var t=D.trades.filter(function(x){return x.id==id})[0];if(t&&t.images.length){lbA=t.images;lbI=0;$('lbImg').src=lbA[0];$('lb').classList.add('on')}}
+// ---------- form trade
+function closeM(i){$(i).classList.remove('on')}
+function fill(sel,arr){$(sel).innerHTML=arr.map(function(x){return'<option>'+esc(x)+'</option>'}).join('')}
+function openT(id){editId=id||null;var S=D.strategy,w=wib(),t=null;if(id)t=D.trades.filter(function(x){return x.id==id})[0];fill('fSym',D.symbols);fill('fMeth',D.methods);cur=t?(t.images||[]).slice():[];
+$('mTt').textContent=t?'Edit Trade':'Tambah Trade';$('fType').value=t?t.type:'buy';$('fDate').value=t?t.date:w.date;$('fTime').value=t&&t.time?t.time:w.hm;$('fSym').value=t&&t.symbol?t.symbol:S.pair;$('fMeth').value=t&&t.method?t.method:S.setup;
+$('fRisk').value=t&&t.risk?t.risk:S.risk;$('fPL').value=t?t.profit:'';$('fEmo').value=t&&t.emo?t.emo:'Tenang';$('fSop').value=t&&t.sop!==undefined?(t.sop?'1':'0'):(D.sops.every(function(x){return x.checked})?'1':'0');$('fNote').value=t?t.note||'':'';
+tgl();pv();$('mT').classList.add('on')}
+function tgl(){var d=['deposit','withdraw'].indexOf($('fType').value)>=0;document.querySelectorAll('#mT .tr').forEach(function(e){e.style.display=d?'none':''});$('fWarn').style.display='none';$('fPLl').textContent=d?'Jumlah ($)':'Profit/Loss ($)';if(!d)warn()}
+function formT(){var ty=$('fType').value,t={type:ty,date:$('fDate').value,profit:parseFloat($('fPL').value),note:$('fNote').value.trim(),images:cur.slice()};
+if(isT(t)){t.time=$('fTime').value;t.symbol=$('fSym').value;t.method=$('fMeth').value;t.risk=parseFloat($('fRisk').value)||0;t.emo=$('fEmo').value;t.sop=$('fSop').value=='1';t.session=sess(t.time)}else t.images=[];return t}
+function viol(t,id){if(!isT(t))return[];var S=D.strategy,v=[];if(t.symbol!==S.pair)v.push('Pair ≠ '+S.pair);if(t.time){var m=tmin(t.time);if(m<tmin(S.ss)||m>tmin(S.se))v.push('Di luar session')}
+if(D.trades.filter(function(x){return isT(x)&&x.date===t.date&&x.id!==id}).length>=S.max)v.push('Melebihi maks entry');if(t.risk>S.risk+1e-9)v.push('Risiko > '+f2(S.risk)+'%');if(!t.sop)v.push('SOP tidak lengkap');return v}
+function warn(){var t=formT(),v=viol(t,editId),e=$('fWarn');$('fMt').textContent=t.time?'= '+mt5T(t.date,t.time)+' MT5':'';if(!isT(t)||!v.length){e.style.display='none';return}e.style.display='block';e.innerHTML='⚠ Melanggar aturan: '+v.map(esc).join(' · ')+'<br><span style="opacity:.8">Tetap bisa disimpan sebagai catatan jujur.</span>'}
+function pv(){$('pvT').innerHTML=cur.map(function(s,i){return'<div style="position:relative"><img src="'+s+'" onclick="lbA=cur;lbI='+i+';$(\'lbImg\').src=cur['+i+'];$(\'lb\').classList.add(\'on\')"><button class="b" style="position:absolute;top:-6px;right:-6px;padding:0 6px" onclick="cur.splice('+i+',1);pv()">×</button></div>'}).join('')}
+async function addImg(e){var fs=Array.prototype.slice.call(e.target.files).filter(function(f){return f.type.indexOf('image/')==0});e.target.value='';for(var i=0;i<fs.length;i++){if(cur.length>=3){toast('Maksimal 3 gambar');break}try{cur.push(await compress(fs[i]))}catch(x){toast('Gagal memproses gambar')}}pv()}
+async function saveT(){var t=formT();if(!t.date){toast('Tanggal harus diisi');return}if(isNaN(t.profit)){toast('P/L harus berupa angka');return}
+t.id=editId||'t_'+Date.now();t.viol=viol(t,t.id);
+if(editId){D.trades=D.trades.map(function(x){return x.id==editId?t:x})}else{D.trades.unshift(t);if(isT(t))D.sops.forEach(function(x){x.checked=false})}
+closeM('mT');await save();renderAll();toast(editId?'Trade diperbarui':'Trade ditambahkan');if(!editId&&isT(t)&&t.viol.length)toast('Tercatat dengan '+t.viol.length+' pelanggaran')}
+function delT(id){if(!confirm('Hapus trade ini?'))return;D.trades=D.trades.filter(function(t){return t.id!=id});save();renderAll()}
+function setBal(){var v=prompt('Saldo awal (USD):',D.initialBalance);if(v===null)return;v=parseFloat(v);if(isNaN(v)||v<0){toast('Angka tidak valid');return}D.initialBalance=v;save();renderAll()}
+// ---------- export / import
+function xl(){if(typeof XLSX=='undefined'){toast('Library Excel belum siap');return}
+var rows=SER.map(function(o,i){var t=o.t;return{No:i+1,Tanggal:t.date,'Jam WIB':t.time||'','Jam MT5':mt5T(t.date,t.time),Tipe:t.type.toUpperCase(),Pair:t.symbol||'',Metode:t.method||'','Risiko %':t.risk||'','P/L ($)':sp(t),R:o.R==null?'':Math.round(o.R*100)/100,Psikologi:t.emo||'','Sesuai SOP':t.sop===undefined?'':(t.sop?'Ya':'Tidak'),Pelanggaran:(t.viol||[]).join('; '),Catatan:t.note||''}}),wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Trading Log');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(stratRows().map(function(r){return{Parameter:r[0],Pengaturan:r[1]}})),'Konfigurasi Strategi');XLSX.writeFile(wb,'Trading_Journal_'+wib().date+'.xlsx')}
+function expJ(){var cp=Object.assign({},D);delete cp.config;var a=document.createElement('a');a.href='data:text/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(cp,null,2));a.download='trading_journal_backup_'+wib().date+'.json';document.body.appendChild(a);a.click();a.remove()}
+function impJ(e){var f=e.target.files[0];e.target.value='';if(!f)return;if(!confirm('Data saat ini akan ditimpa oleh file backup. Lanjut?'))return;var r=new FileReader();r.onload=async function(ev){try{var p=JSON.parse(ev.target.result);if(!p||!Array.isArray(p.trades))throw 0;var c=D.config;D=Object.assign({},D,migrate(p));D.config=c;norm();await save();renderAll();toast('Import berhasil')}catch(x){toast('File tidak valid')}};r.readAsText(f)}
+// ---------- render & init
+function renderAll(){SER=series();renderStatus();renderStrat();renderLists();renderStats();renderChart();renderTable()}
+window.onload=async function(){await loadLocal();if(roll())saveLocal();renderAll();try{tab(sessionStorage.getItem('tj_tab')||'D')}catch(e){tab('D')}setInterval(function(){if(roll()){saveLocal();renderLists()}renderStatus()},1000);var c=cfg();if(c.url&&c.key)await pull(false);else ss('wr','Drive: belum dikonfigurasi')};
+</script></body></html>
