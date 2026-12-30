@@ -53,10 +53,10 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:60
 </style></head><body>
 <header><h1>📈 Trading Journal &amp; SOP</h1>
 <button class="b" onclick="openStrat()">Strategi</button><button class="b" onclick="setBal()">Saldo</button><button class="b" onclick="setMt5()">Jam MT5</button><button class="b" onclick="xl()">Excel</button><button class="b" onclick="expJ()">JSON</button><button class="b" onclick="$('impF').click()">Import</button><button class="b" onclick="cfgDrive()">Drive</button><button class="b" title="Push ke Drive" onclick="push(true)">⬆</button><button class="b" title="Pull dari Drive" onclick="pull(true)">⬇</button><button class="b bp" onclick="openT()">+ Trade</button></header>
-<input type="file" id="impF" accept=".json" hidden onchange="impJ(event)">
+<input type="file" id="impF" accept=".json" hidden onchange="impJ(event)"><input type="file" id="iF" accept="image/*" multiple hidden onchange="itemImgs(event)">
 <main>
 <div id="sync" class="mu" style="margin-bottom:12px;cursor:pointer" onclick="cfgDrive()">● Memuat status sync…</div>
-<div class="tabs"><button class="b on" id="tabD" onclick="tab('D')">Dashboard &amp; Jurnal</button><button class="b" id="tabP" onclick="tab('P')">SOP &amp; Aturan <span class="tag pb" id="pAll"></span></button><button class="b" id="tabM" onclick="tab('M')">Psikologi</button></div>
+<div class="tabs"><button class="b on" id="tabD" onclick="tab('D')">Dashboard &amp; Jurnal</button><button class="b" id="tabP" onclick="tab('P')">SOP <span class="tag pb" id="pAll"></span></button><button class="b" id="tabR" onclick="tab('R')">Aturan <span class="tag pb" id="pAllR"></span></button><button class="b" id="tabM" onclick="tab('M')">Psikologi</button></div>
 <div class="pane on" id="paneD">
 <div id="verdict"></div>
 <div id="stat" class="g g4"></div>
@@ -72,11 +72,14 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:60
 <div class="tw"><table><thead><tr><th>Tanggal</th><th>Tipe</th><th>Pair</th><th>Metode</th><th>P/L</th><th>R</th><th>Aturan</th><th>Catatan</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="more" style="padding:10px;text-align:center"></div></div>
 </div>
 <div class="pane" id="paneP">
-<div class="card"><div class="ch">1. Konfigurasi Strategi <button class="b" onclick="openStrat()">Edit</button></div><div class="tw"><table><thead><tr><th>Parameter</th><th>Pengaturan</th></tr></thead><tbody id="stg"></tbody></table></div></div>
 <div class="g g2">
-<div class="card"><div class="ch"><span>2. SOP Entry <span class="tag pb" id="pS"></span></span><button class="b" onclick="addI('sops')">+ Tambah</button></div><div class="cb" id="lS"></div></div>
-<div class="card"><div class="ch"><span>3. Aturan Trading <span class="tag pb" id="pR"></span></span><button class="b" onclick="addI('rules')">+ Tambah</button></div><div class="cb" id="lR"></div></div></div>
-<input type="file" id="iF" accept="image/*" multiple hidden onchange="itemImgs(event)">
+<div class="card"><div class="ch"><span>SOP Entry <span class="tag pb" id="pS"></span></span><button class="b" onclick="addI('sops')">+ Tambah</button></div><div class="cb" id="lS"></div></div>
+<div class="card"><div class="ch"><span>Simulasi 2D · SOP Entry</span><span style="display:flex;gap:6px;flex-wrap:wrap"><select id="simTy" onchange="simTy()" style="width:auto"><option value="rev">Reversal</option><option value="con">Continuation</option></select><select id="simDir" onchange="simDir()" style="width:auto"><option value="sell">Sell</option><option value="buy">Buy</option></select><button class="b" onclick="simGo(-1)">‹</button><button class="b bp" id="simPl" onclick="simPlay()">▶ Putar</button><button class="b" onclick="simGo(1)">›</button></span></div><div class="cb"><div class="cw" style="height:300px"><canvas id="simC" style="display:block;width:100%;height:100%"></canvas></div><div id="simChips" class="tabs" style="margin:12px 0 8px"></div><div id="simTx" style="line-height:1.55"></div><p class="mu" style="font-size:11px;margin-top:8px">Ilustrasi skema, bukan data pasar, tidak sesuai skala.</p></div></div>
+</div>
+</div>
+<div class="pane" id="paneR">
+<div class="card"><div class="ch">1. Konfigurasi Strategi <button class="b" onclick="openStrat()">Edit</button></div><div class="tw"><table><thead><tr><th>Parameter</th><th>Pengaturan</th></tr></thead><tbody id="stg"></tbody></table></div></div>
+<div class="card"><div class="ch"><span>2. Aturan Trading <span class="tag pb" id="pR"></span></span><button class="b" onclick="addI('rules')">+ Tambah</button></div><div class="cb" id="lR"></div></div></div>
 </div>
 <div class="pane" id="paneM">
 <div id="psyStat" class="g g4"></div>
@@ -206,11 +209,11 @@ c('P/L hari ini',money(pl),'batas rugi harian -$'+n2(eqNow()*S.mdl/100),cl(pl))+
 c('Loss harian',f2(DL.lp.toFixed(2))+'% / '+f2(S.mdl)+'%',DL.lp>=S.mdl-1e-9?'LIMIT — stop':'dari equity awal hari',DL.lp>=S.mdl-1e-9?'ls':'')+c('Risiko per trade','$'+n2(rk),f2(S.risk)+'% dari equity');
 var V=verdict();$('verdict').innerHTML='<div class="vd" style="background:rgba('+V.bg+',.12);border:1px solid rgba('+V.bg+',.4)"><div class="'+V.k+'" style="font-size:20px;font-weight:800">'+V.t+'</div><div class="mu" style="margin-top:4px">'+V.r.map(esc).join(' · ')+'</div></div>'}
 // ---------- checklist
-function tab(x){if(['D','P','M'].indexOf(x)<0)x='D';['D','P','M'].forEach(function(k){$('pane'+k).classList.toggle('on',k==x);$('tab'+k).classList.toggle('on',k==x)});try{sessionStorage.setItem('tj_tab',x)}catch(e){}if(eqCh)eqCh.resize()}
+function tab(x){if(['D','P','R','M'].indexOf(x)<0)x='D';['D','P','R','M'].forEach(function(k){$('pane'+k).classList.toggle('on',k==x);$('tab'+k).classList.toggle('on',k==x)});try{sessionStorage.setItem('tj_tab',x)}catch(e){}if(eqCh)eqCh.resize();simDraw()}
 function renderLists(){var tot=0,dn=0;[['sops','lS','pS'],['rules','lR','pR'],['psyRules','lM','pM']].forEach(function(a){var k=a[0],arr=D[k];
 $(a[1]).innerHTML=arr.length?arr.map(function(x){var im=(x.images||[]).map(function(s,i){return'<div><img src="'+s+'" alt="referensi" onclick="openIt(\''+k+'\',\''+x.id+'\','+i+')"><button title="Hapus gambar" onclick="rmImg(\''+k+'\',\''+x.id+'\','+i+')">×</button></div>'}).join('');
 return'<div class="it'+(x.checked?' on':'')+'"><label class="il"><input type="checkbox" '+(x.checked?'checked':'')+' onchange="tg(\''+k+'\',\''+x.id+'\')"><span>'+esc(ip(x.text))+'</span></label><div class="ia"><button title="Tambah gambar" onclick="pickImg(\''+k+'\',\''+x.id+'\')">📷</button><button title="Hapus poin" onclick="delI(\''+k+'\',\''+x.id+'\')">×</button></div>'+(im?'<div class="ig">'+im+'</div>':'')+'</div>'}).join(''):'<div class="mu">Belum ada poin.</div>';
-$(a[1]).insertAdjacentHTML('beforeend','<div class="mu" style="font-size:11px">↻ Reset otomatis tiap hari pukul 00.00 WIB</div>');var d=arr.filter(function(x){return x.checked}).length;$(a[2]).textContent=d+'/'+arr.length;if(k!='psyRules'){tot+=arr.length;dn+=d}});$('pAll').textContent=dn+'/'+tot}
+$(a[1]).insertAdjacentHTML('beforeend','<div class="mu" style="font-size:11px">↻ Reset otomatis tiap hari pukul 00.00 WIB</div>');var d=arr.filter(function(x){return x.checked}).length;$(a[2]).textContent=d+'/'+arr.length;if(k!='psyRules'){tot+=arr.length;dn+=d}});$('pAll').textContent=$('pS').textContent;$('pAllR').textContent=$('pR').textContent}
 function tg(k,id){D[k].forEach(function(x){if(x.id==id)x.checked=!x.checked});chkSnap();save();renderLists()}
 function addI(k){var v=prompt('Tulis poin baru (boleh pakai {pair} {risk} {rr} {max} {sess} {range} {setup}):');if(!v||!v.trim())return;D[k].push({id:k[0]+Date.now(),text:v.trim(),checked:false,images:[]});save();renderLists()}
 function delI(k,id){if(!confirm('Hapus poin ini beserta gambarnya?'))return;D[k]=D[k].filter(function(x){return x.id!=id});save();renderLists()}
@@ -338,7 +341,68 @@ function renderBrk(){var K={jam:function(t){return t.time?z(+t.time.slice(0,2))+
 SER.forEach(function(o){var t=o.t;if(!isT(t))return;var k=f(t),e=mp[k]=mp[k]||{n:0,w:0,l:0,pl:0,r:0,rn:0};e.n++;if(t.profit>0)e.w++;else if(t.profit<0)e.l++;e.pl+=t.profit||0;if(o.R!=null){e.r+=o.R;e.rn++}});
 var ks=Object.keys(mp).sort(brk=='jam'?undefined:brk=='durasi'?function(a,b){var O=['<5 mnt','5–15 mnt','15–30 mnt','>30 mnt','Tidak diisi'];return O.indexOf(a)-O.indexOf(b)}:function(a,b){return mp[b].n-mp[a].n});
 $('brk').innerHTML=ks.length?ks.map(function(k){var e=mp[k],d=e.w+e.l;return'<tr><td><b>'+esc(k)+'</b></td><td class="mn">'+e.n+'</td><td class="mn">'+(d?Math.round(e.w/d*100)+'%':'—')+'</td><td class="mn '+cl(e.pl)+'">'+money(e.pl)+'</td><td class="mn">'+(e.rn?(e.r/e.rn).toFixed(2)+'R':'—')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="mu" style="text-align:center;padding:24px">Belum ada data.</td></tr>'}
+// ---------- simulasi SOP (2D)
+var SIM={buy:false,type:'rev',step:0,vis:0,play:false,hold:0};
+var SCN={
+rev:{o0:50,cl:[52,55,57,54,51,48,45,47,50,53,56,57,54,51,48,46,49,52,55,57,55,58,57,52,46,47,50,54.5],U:{20:.8,21:.3,22:5,23:.4,24:.3,25:.8,26:.8,27:.8},Dn:{20:1.5,21:.6,22:1,23:.3,24:.8,25:.6,26:.6,27:.5},sw:22,sg:20,en:27,vis:[20,20,22,23,25,28,33],sx:'Liquidity swept',mt:'MSS'},
+con:{o0:58,cl:[57,55,56,53,54,51,52,49,50,47,49,46,47,45,47,46,48,46,47,46,45,40,42,37,35,36.5,38.8],U:{20:.8,21:.4,22:.8,23:.4,24:.3,25:.6,26:.6},Dn:{20:.8,21:.4,22:.3,23:.3,24:.7,25:.5,26:.5},sw:21,sg:21,en:26,vis:[20,20,21,22,25,27,33],sx:'Breakout + swept',mt:'BOS / MSS'}};
+var SSTEP={
+rev:[
+['Analisa market','Buka {htf} dan lihat gambaran besar: cari range sebelum session ({range}). Belum ada entry, cukup amati.','Analisa'],
+['Tandai area liquidity','Tandai high & low range {range}. Equal high / equal low adalah liquidity yang biasanya diburu harga.','Liquidity'],
+['Jam trade','Tunggu session {sess}. Di luar jam ini chart ditutup, tidak ada entry.','Jam trade'],
+['Liquidity swept','{htf}: harga menyapu {sw} range lalu menutup kembali ke dalam range. Liquidity sudah diambil, harga siap berbalik.','Sweep'],
+['MSS','{conf}: tunggu MSS. Body candle menutup menembus swing terakhir yang berlawanan arah sweep, biasanya lewat candle displacement.','MSS'],
+['Entry di FVG','{entry}: entry di FVG (IFVG) searah MSS. SL di luar wick sweep, TP RR {rr}, hitung lot dari risiko {risk}.','Entry FVG'],
+['Hasil','Harga lanjut ke target. Screenshot chart ({htf}/{conf}/{entry}), lalu catat di jurnal.','Hasil']],
+con:[
+['Analisa market','Cek trend {htf}: harga {tr}. Continuation hanya dicari searah trend, bukan melawan.','Analisa'],
+['Tandai area liquidity','Tandai high & low range {range}. Searah trend, yang diincar adalah {sw} range.','Liquidity'],
+['Jam trade','Tunggu session {sess}. Di luar jam ini chart ditutup, tidak ada entry.','Jam trade'],
+['Liquidity swept (breakout)','{htf}: harga menembus {sw} range dengan candle displacement dan menutup di luar range. Liquidity diambil, trend lanjut (tidak berbalik).','Sweep'],
+['BOS / MSS','{conf}: setelah pullback kecil, tunggu body candle menutup menembus swing terakhir searah trend. Itu konfirmasi BOS / MSS continuation.','BOS'],
+['Entry di FVG','{entry}: entry di FVG (IFVG) searah trend. SL di luar swing pullback, TP RR {rr}, hitung lot dari risiko {risk}.','Entry FVG'],
+['Hasil','Trend lanjut ke target. Screenshot chart ({htf}/{conf}/{entry}), lalu catat di jurnal.','Hasil']]};
+function simData(){var b=SIM.buy,M=SCN[SIM.type],E=M.en,C=[],k,T=function(p){return b?100-p:p};
+function add(c){var n=C.length,o=n?C[n-1].c:M.o0,u=M.U[n],d=M.Dn[n];if(u==null)u=n>E?.8:1.5;if(d==null)d=n>E?.8:1.5;C.push({o:o,c:c,h:Math.max(o,c)+u,l:Math.min(o,c)-d})}
+M.cl.forEach(add);
+var rh=Math.max.apply(null,C.slice(0,20).map(function(q){return q.h})),rl=Math.min.apply(null,C.slice(0,20).map(function(q){return q.l})),f1=C[24].h,f2_=C[22].l,en=(f1+f2_)/2,sl=C[22].h+.5,tp=en-(D.strategy.rr||1.5)*(sl-en),n=32-E,W=[0,1,-.8,.6,-.5,.7];
+for(k=1;k<=n;k++)add(C[E].c+(tp+.5-C[E].c)*k/n+(k<n?W[k]:0));
+var a=T(rh),z=T(rl),top=Math.max(a,z),bot=Math.min(a,z),p=T(f1),q=T(f2_);
+return{c:C.map(function(m){return b?{o:T(m.o),c:T(m.c),h:T(m.l),l:T(m.h)}:m}),top:top,bot:bot,swl:(SIM.type=='rev')==b?bot:top,sg:T(C[M.sg].l),fvh:Math.max(p,q),fvl:Math.min(p,q),en:T(en),sl:T(sl),tp:T(tp)}}
+function simDraw(){var cv=$('simC');if(!cv)return;var r=cv.getBoundingClientRect();if(!r.width)return;var dp=window.devicePixelRatio||1,W=r.width,H=r.height;
+if(cv.width!=Math.round(W*dp)||cv.height!=Math.round(H*dp)){cv.width=Math.round(W*dp);cv.height=Math.round(H*dp)}
+var x=cv.getContext('2d'),A=simData(),M=SCN[SIM.type],C=A.c,NC=C.length,st=SIM.step,v=SIM.vis,b=SIM.buy,ST=D.strategy,E=M.en,pl=8,pr=8,pt=24,pb=20,cw=(W-pl-pr)/NC,
+lo=Math.min.apply(null,C.map(function(q){return q.l}).concat([A.tp])),hi=Math.max.apply(null,C.map(function(q){return q.h}).concat([A.sl])),
+X=function(i){return pl+(i+.5)*cw},Y=function(p){return pt+(hi+2-p)/(hi-lo+4)*(H-pt-pb)},
+G='#10b981',R='#f43f5e',AM='#f59e0b',AC='#6366f1',MU='#9ca3af';
+x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,W,H);x.font='600 10px "Plus Jakarta Sans",sans-serif';
+function tx(t,a,y,c,al){x.fillStyle=c;x.textAlign=al||'left';x.fillText(t,a,y)}
+function ln(a,y,e,c,d,w){x.beginPath();x.setLineDash(d||[]);x.strokeStyle=c;x.lineWidth=w||1;x.moveTo(a,y);x.lineTo(e,y);x.stroke();x.setLineDash([])}
+function bx(a,y1,e,y2,c){x.fillStyle=c;x.fillRect(a,Math.min(y1,y2),e-a,Math.abs(y2-y1))}
+if(st>=2){bx(X(20)-cw/2,0,W-pr,H-pb,'rgba(16,185,129,.07)');tx('SESSION '+rng(ST.ss,ST.se),X(20)+4,12,G)}
+if(st>=1){bx(X(0)-cw/2,Y(A.top),X(19)+cw/2,Y(A.bot),'rgba(99,102,241,.09)');tx('RANGE '+rng(ST.rs,ST.re),X(0),12,AC);
+[[A.top,'Liquidity atas',-4],[A.bot,'Liquidity bawah',11]].forEach(function(l){var sw=st>=3&&v>=M.vis[3]&&l[0]==A.swl;ln(X(0)-cw/2,Y(l[0]),W-pr,sw?AM:AC,[5,4],sw?1.6:1);tx(l[1],X(0),Y(l[0])+l[2],sw?AM:AC)})}
+if(st>=5){var f=Y(A.fvh),g=Y(A.fvl);bx(X(22),f,X(E+3),g,'rgba(245,158,11,.2)');ln(X(22),f,X(E+3),AM,[3,3]);ln(X(22),g,X(E+3),AM,[3,3]);tx('FVG',X(22)+3,(f+g)/2+3,AM)}
+for(var i=0;i<v&&i<NC;i++){var q=C[i],c=q.c>=q.o?G:R;x.strokeStyle=c;x.lineWidth=1;x.beginPath();x.moveTo(X(i),Y(q.h));x.lineTo(X(i),Y(q.l));x.stroke();x.fillStyle=c;x.fillRect(X(i)-cw*.3,Y(Math.max(q.o,q.c)),cw*.6,Math.max(1,Math.abs(Y(q.o)-Y(q.c))))}
+if(st>=3&&v>=M.vis[3]){var rv=SIM.type=='rev',sy=rv?Y(b?C[M.sw].l:C[M.sw].h):Y(A.swl);x.beginPath();x.arc(X(M.sw),sy,7,0,6.3);x.strokeStyle=AM;x.lineWidth=1.6;x.stroke();tx(M.sx,X(M.sw)-10,sy+(rv==b?20:-12),AM,'right')}
+if(st>=4&&v>=M.vis[4]){ln(X(M.sg),Y(A.sg),X(23),AC,[3,3],1.4);tx(M.mt,X(23)+4,Y(A.sg)+(b?-5:12),AC)}
+if(st>=5&&v>=M.vis[5]){var e=Y(A.en),s=Y(A.sl),t=Y(A.tp);bx(X(E),e,W-pr,s,'rgba(244,63,94,.12)');bx(X(E),e,W-pr,t,'rgba(16,185,129,.12)');ln(X(E),e,W-pr,AC,[],1.4);ln(X(E),s,W-pr,R,[4,3]);ln(X(E),t,W-pr,G,[4,3]);
+x.beginPath();x.arc(X(E),e,4,0,6.3);x.fillStyle=AC;x.fill();tx('ENTRY '+(b?'BUY':'SELL'),X(E)+7,e-4,AC);tx('SL',W-pr-2,s+(b?11:-4),R,'right');tx('TP 1:'+f2(ST.rr),W-pr-2,t+(b?-4:11),G,'right');
+if(st>=6&&v>=33)tx('TP tercapai +'+f2(ST.rr)+'R',X(32)-6,t+(b?-16:24),G,'right')}
+tx(ST.rs.replace(':','.'),pl,H-5,MU);tx(ST.re.replace(':','.'),X(19)+cw/2,H-5,MU,'right');if(st>=2)tx(ST.ss.replace(':','.'),X(20)-cw/2+3,H-5,MU);
+if(SIM.type=='con')tx('Bias '+(b?'naik':'turun')+' · '+ST.htf,W-pr,H-5,MU,'right')}
+function renderSim(){var L=SSTEP[SIM.type],s=L[SIM.step],b=SIM.buy,sw=(SIM.type=='rev')==b?'low':'high',tr=b?'naik (higher high & higher low)':'turun (lower high & lower low)';
+$('simChips').innerHTML=L.map(function(q,i){return'<button class="b'+(i==SIM.step?' on':'')+'" onclick="simSet('+i+')">'+q[2]+'</button>'}).join('');
+$('simTx').innerHTML='<b>'+esc(s[0])+'</b><br><span class="mu">'+esc(ip(s[1]).replace(/\{sw\}/g,sw).replace(/\{tr\}/g,tr))+'</span>';$('simPl').textContent=SIM.play?'⏸ Jeda':'▶ Putar';simDraw()}
+function simSet(i){SIM.step=Math.max(0,Math.min(6,i));var t=SCN[SIM.type].vis[SIM.step];if(SIM.vis>t)SIM.vis=t;SIM.hold=0;renderSim()}
+function simGo(d){SIM.play=false;simSet(SIM.step+d)}
+function simDir(){SIM.buy=$('simDir').value=='buy';SIM.vis=SCN[SIM.type].vis[SIM.step];renderSim()}
+function simTy(){SIM.type=$('simTy').value;SIM.vis=SCN[SIM.type].vis[SIM.step];renderSim()}
+function simPlay(){if(!SIM.play&&SIM.step>=6){SIM.step=0;SIM.vis=0}SIM.play=!SIM.play;SIM.hold=0;renderSim()}
+function simTick(){if(!$('paneP').classList.contains('on'))return;if(SIM.vis<SCN[SIM.type].vis[SIM.step]){SIM.vis++;simDraw()}else if(SIM.play&&++SIM.hold>12){SIM.hold=0;if(SIM.step<6)SIM.step++;else SIM.play=false;renderSim()}}
+setInterval(simTick,110);window.addEventListener('resize',simDraw);
 // ---------- render & init
-function renderAll(){SER=series();renderStatus();renderStrat();renderLists();renderStats();renderChart();renderTable();renderPsy();renderCal();renderBrk()}
+function renderAll(){SER=series();renderStatus();renderStrat();renderLists();renderStats();renderChart();renderTable();renderPsy();renderCal();renderBrk();renderSim()}
 window.onload=async function(){await loadLocal();if(roll())saveLocal();renderAll();try{tab(sessionStorage.getItem('tj_tab')||'D')}catch(e){tab('D')}setInterval(function(){if(roll()){saveLocal();renderLists();renderPsy()}renderStatus();renderCool()},1000);var c=cfg();if(c.url&&c.key)await pull(false);else ss('wr','Drive: belum dikonfigurasi')};
 </script></body></html>
